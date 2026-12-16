@@ -496,21 +496,41 @@ def extract_matter_data(doc_path):
     }
 
 
-# --- 3B. JOTFORM PDF PARSER ENGINE (NEW MODULE) ---
+# --- 3B. JOTFORM PDF PARSER ENGINE (NEW MODULE WITH DEBUG X-RAY) ---
 def extract_jotform_data(pdf_file):
-    pdf_file.seek(0)
-    pdf_bytes = pdf_file.read()
-    pdf = pdfium.PdfDocument(pdf_bytes)
     pages_text = []
-    for page in pdf:
-        textpage = page.get_textpage()
-        pages_text.append(textpage.get_text_range())
-        textpage.close()
-        page.close()
-    pdf.close()
-    pdf_file.seek(0)
+    extract_err = ""
+    try:
+        pdf_file.seek(0)
+        pdf_bytes = pdf_file.read()
+        pdf = pdfium.PdfDocument(pdf_bytes)
+        for page in pdf:
+            textpage = page.get_textpage()
+            txt = ""
+            try:
+                txt = textpage.get_text_bounded()
+            except Exception:
+                txt = ""
+            if not txt or not txt.strip():
+                try:
+                    txt = textpage.get_text_range()
+                except Exception:
+                    txt = ""
+            pages_text.append(txt or "")
+        pdf_file.seek(0)
+    except Exception as e:
+        extract_err = f"[PDF EXTRACTION ERROR: {e}]"
 
-    full_text = "\n".join(pages_text).replace("\r\n", "\n")
+    full_text = (
+        "\n".join(pages_text)
+        .replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .replace("\x00", "")
+        .replace("\xa0", " ")
+    )
+    if extract_err:
+        full_text = f"{extract_err}\n{full_text}"
+
     lower_text = full_text.lower()
 
     if "contested divorce" in lower_text:
@@ -546,7 +566,6 @@ def extract_jotform_data(pdf_file):
     applicant_name = _clean_name(app_match, "your occupation")
     respondent_name = _clean_name(res_match, "spouse occupation")
 
-    # Strip Jotform Inbox URLs & firm numbers so header digits don't trip phone regex
     clean_text = re.sub(r"https?://\S+", "", full_text)
     clean_text = clean_text.replace("6224 1848", "").replace("6223 3092", "")
 
@@ -559,7 +578,6 @@ def extract_jotform_data(pdf_file):
     all_emails = re.findall(
         r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", clean_text
     )
-    # Deduplicate while preserving order (handles Jotform Page 1 header email echo)
     unique_emails = list(dict.fromkeys(e.lower() for e in all_emails))
 
     def format_phone(clean_mob):
@@ -577,7 +595,6 @@ def extract_jotform_data(pdf_file):
         res_email = unique_emails[1]
     elif len(unique_emails) == 1:
         app_email = unique_emails[0]
-        # Spouse form field instructs reusing applicant's email if spouse has none
         res_email = unique_emails[0] if len(all_emails) >= 2 else "NIL"
     else:
         app_email = "NIL"
@@ -602,6 +619,7 @@ def extract_jotform_data(pdf_file):
         "res_mob": res_mob,
         "res_email": res_email,
         "referral": referral,
+        "_raw_debug": full_text,
     }
 
 
@@ -791,6 +809,7 @@ with tab_intake:
                     "res_mob": extracted["res_mob"],
                     "res_email": extracted["res_email"],
                     "referral": extracted["referral"],
+                    "_raw_debug": extracted.get("_raw_debug", ""),
                 }
                 st.session_state["pdf_binary_store"][file_id] = initial_pdf
 
@@ -799,6 +818,15 @@ with tab_intake:
         st.markdown("---")
         st.subheader("📄 Generated Vector Cover Preview")
         render_pdf_preview(st.session_state["pdf_binary_store"][file_id])
+
+        if intake_mode == "🌐 Jotform Intake Export (.pdf)":
+            with st.expander("🛠️ Debug: Raw PDF Text Extracted", expanded=True):
+                raw_dbg = active_data.get("_raw_debug", "")
+                st.caption(f"Total characters extracted: {len(raw_dbg)}")
+                st.code(
+                    raw_dbg[:2500] if raw_dbg.strip() else "[EMPTY — NO TEXT LAYER FOUND]",
+                    language="text",
+                )
 
         st.write("")
         c_approve, c_cancel = st.columns([1, 1])
