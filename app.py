@@ -396,7 +396,7 @@ def generate_perfect_pdf(
     return buffer.getvalue()
 
 
-# --- 3. DOCX PARSER ENGINE ---
+# --- 3A. DOCX PARSER ENGINE (LEGACY MODULE) ---
 def extract_matter_data(doc_path):
     doc = docx.Document(doc_path)
     text_lines = []
@@ -496,6 +496,115 @@ def extract_matter_data(doc_path):
     }
 
 
+# --- 3B. JOTFORM PDF PARSER ENGINE (NEW MODULE) ---
+def extract_jotform_data(pdf_file):
+    pdf_file.seek(0)
+    pdf_bytes = pdf_file.read()
+    pdf = pdfium.PdfDocument(pdf_bytes)
+    pages_text = []
+    for page in pdf:
+        textpage = page.get_textpage()
+        pages_text.append(textpage.get_text_range())
+        textpage.close()
+        page.close()
+    pdf.close()
+    pdf_file.seek(0)
+
+    full_text = "\n".join(pages_text).replace("\r\n", "\n")
+    lower_text = full_text.lower()
+
+    if "contested divorce" in lower_text:
+        matter_type = "CD"
+    elif "annulment" in lower_text:
+        matter_type = "Annulment"
+    elif "variation" in lower_text:
+        matter_type = "Variation"
+    elif "divorce client intake" in lower_text or "uncontested divorce" in lower_text:
+        matter_type = "UD"
+    else:
+        matter_type = "Others"
+
+    app_match = re.search(
+        r"Your full name as per NRIC\s*[:\-–|]?\s*([^\n]+)",
+        full_text,
+        re.IGNORECASE,
+    )
+    res_match = re.search(
+        r"Spouse full name as per NRIC\s*[:\-–|]?\s*([^\n]+)",
+        full_text,
+        re.IGNORECASE,
+    )
+
+    def _clean_name(match_obj, guard_label):
+        if not match_obj:
+            return "NIL"
+        val = match_obj.group(1).strip(" |:-–")
+        if not val or guard_label in val.lower():
+            return "NIL"
+        return val.upper()
+
+    applicant_name = _clean_name(app_match, "your occupation")
+    respondent_name = _clean_name(res_match, "spouse occupation")
+
+    # Strip Jotform Inbox URLs & firm numbers so header digits don't trip phone regex
+    clean_text = re.sub(r"https?://\S+", "", full_text)
+    clean_text = clean_text.replace("6224 1848", "").replace("6223 3092", "")
+
+    raw_mobiles = re.findall(
+        r"\+?\b(?:65|60|1|44)?[ \-]?[89]\d{3}[ \-]?\d{4}\b|\+?60[ \-]?1\d[ \-]?\d{2,3}[ \-]?\d{4}\b|\b01\d[ \-]?\d{2,3}[ \-]?\d{4}\b",
+        clean_text,
+    )
+    mobiles = [re.sub(r"[\s\-+]", "", mob) for mob in raw_mobiles]
+
+    all_emails = re.findall(
+        r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", clean_text
+    )
+    # Deduplicate while preserving order (handles Jotform Page 1 header email echo)
+    unique_emails = list(dict.fromkeys(e.lower() for e in all_emails))
+
+    def format_phone(clean_mob):
+        if clean_mob.startswith("01"):
+            clean_mob = f"60{clean_mob[1:]}"
+        if clean_mob.startswith(("8", "9")) and len(clean_mob) == 8:
+            return f"+65 {clean_mob}"
+        return f"+{clean_mob[:2]} {clean_mob[2:]}"
+
+    app_mob = format_phone(mobiles[0]) if len(mobiles) > 0 else "NIL"
+    res_mob = format_phone(mobiles[1]) if len(mobiles) > 1 else "NIL"
+
+    if len(unique_emails) >= 2:
+        app_email = unique_emails[0]
+        res_email = unique_emails[1]
+    elif len(unique_emails) == 1:
+        app_email = unique_emails[0]
+        # Spouse form field instructs reusing applicant's email if spouse has none
+        res_email = unique_emails[0] if len(all_emails) >= 2 else "NIL"
+    else:
+        app_email = "NIL"
+        res_email = "NIL"
+
+    referral = "Google Ad"
+    if "referral" in lower_text:
+        ref_match = re.search(
+            r"referral\s*[\s,:\-–]\s*(\w+)", full_text, re.IGNORECASE
+        )
+        if ref_match and "jav" in ref_match.group(1).lower():
+            referral = "Javern"
+    elif "jav" in lower_text:
+        referral = "Javern"
+
+    return {
+        "matter_type": matter_type,
+        "applicant_name": applicant_name,
+        "respondent_name": respondent_name,
+        "app_mob": app_mob,
+        "app_email": app_email,
+        "res_mob": res_mob,
+        "res_email": res_email,
+        "referral": referral,
+    }
+
+
 def render_pdf_preview(pdf_bytes):
     pdf = pdfium.PdfDocument(pdf_bytes)
     for i, page in enumerate(pdf):
@@ -509,7 +618,7 @@ def sync_closed_cartons_from_cloud(db_path):
     paths = repo_sync.list_carton_sync_files()
     conn = sqlite3.connect(db_path, timeout=10)
     cur = conn.cursor()
-    
+
     already = {}
     try:
         for row in cur.execute("SELECT carton_no, last_updated FROM ingested_cartons"):
@@ -526,13 +635,13 @@ def sync_closed_cartons_from_cloud(db_path):
         data = repo_sync.fetch_carton_file(path)
         if not data or data.get("status") != "closed":
             continue
-        
+
         c_no = data.get("carton_no", "UNKNOWN")
         cloud_updated = data.get("last_updated", "")
-        
+
         if c_no in already and already[c_no] == cloud_updated:
             continue
-            
+
         inserted = 0
         for item in data.get("queue", []):
             try:
@@ -546,7 +655,7 @@ def sync_closed_cartons_from_cloud(db_path):
                 inserted += 1
             except sqlite3.IntegrityError:
                 pass
-                
+
         cur.execute(
             "INSERT OR REPLACE INTO ingested_cartons (carton_no, ingested_at, last_updated) VALUES (?, ?, ?)",
             (c_no, datetime.now().isoformat(), cloud_updated),
@@ -554,7 +663,7 @@ def sync_closed_cartons_from_cloud(db_path):
         conn.commit()
         if inserted or c_no not in already:
             results.append((c_no, inserted))
-            
+
     conn.close()
     return results
 
@@ -575,8 +684,8 @@ with st.sidebar:
     with st.expander("🌐 MASTER SHEET SETUP", expanded=False):
         st.markdown("""
             **Connecting a New Master Sheet:**
-            1. Open your target Google Sheet.
-            2. Share the file with **Editor** permissions to:
+1. Open your target Google Sheet.
+2. Share the file with **Editor** permissions to:
         """)
         try:
             if os.path.exists("credentials.json"):
@@ -611,24 +720,47 @@ tab_intake, tab_crown, tab_locator = st.tabs([
 # WING 1: INTAKE PIPELINE, COVER GENERATOR & QUICK CLOSURE STAMP
 # ==============================================================================
 with tab_intake:
-    st.markdown(
-        "Drop in your completed **Open File Sheet (`.docx`)** to auto-index against the master matrix and generate the vector cover sheet."
+    intake_mode = st.radio(
+        "Select Intake Processing Module",
+        options=[
+            "📄 Legacy Open File Sheet (.docx)",
+            "🌐 Jotform Intake Export (.pdf)",
+        ],
+        horizontal=True,
+        key="intake_module_selector",
     )
 
-    uploaded_file = st.file_uploader(
-        "Drop Open File Sheet (.docx) here",
-        type=["docx"],
-        key=f"uploader_{st.session_state['uploader_key']}",
-    )
+    if intake_mode == "📄 Legacy Open File Sheet (.docx)":
+        st.markdown(
+            "Drop in your completed **Open File Sheet (`.docx`)** to auto-index against the master matrix and generate the vector cover sheet."
+        )
+        uploaded_file = st.file_uploader(
+            "Drop Open File Sheet (.docx) here",
+            type=["docx"],
+            key=f"uploader_docx_{st.session_state['uploader_key']}",
+        )
+    else:
+        st.markdown(
+            "Drop in your **Jotform Divorce Client Intake (`.pdf`)** export to extract party details, auto-index against the master matrix, and generate the vector cover sheet."
+        )
+        uploaded_file = st.file_uploader(
+            "Drop Jotform Intake PDF (.pdf) here",
+            type=["pdf"],
+            key=f"uploader_pdf_{st.session_state['uploader_key']}",
+        )
 
     if uploaded_file:
-        file_id = uploaded_file.name
+        file_id = f"{intake_mode}_{uploaded_file.name}"
 
         if file_id not in st.session_state["processed_data"]:
             with st.spinner(
                 "Parsing intake parameters and synchronizing sequence..."
             ):
-                extracted = extract_matter_data(uploaded_file)
+                if intake_mode == "📄 Legacy Open File Sheet (.docx)":
+                    extracted = extract_matter_data(uploaded_file)
+                else:
+                    extracted = extract_jotform_data(uploaded_file)
+
                 sheet = get_google_sheet()
                 next_no, target_row, next_idx = get_next_matter_number(sheet)
                 today_str = (
@@ -832,11 +964,11 @@ with tab_intake:
                 type="primary",
             )
 
-# --- QUICK FILE CLOSURE & ARCHIVE STAMP EXTENSION (LEGACY EDITION) ---
+    # --- QUICK FILE CLOSURE & ARCHIVE STAMP EXTENSION (LEGACY EDITION) ---
     st.markdown("---")
     with st.expander("⚡ Quick File Closure & Archive Stamp (Legacy Edition)", expanded=False):
         st.caption("Precision 4-month window search with strict template adherence and automatic header patching.")
-        
+
         with st.form("quick_closure_form"):
             closure_query = st.text_input("File Number or Client Name Search", placeholder="e.g. 20260235 or JOHN DOE")
             closure_date_input = st.text_input("Closure Date to Stamp", value=datetime.now().strftime("%d/%m/%Y"))
@@ -861,55 +993,55 @@ with tab_intake:
 
                     client = gspread.authorize(creds)
                     workbook = client.open(GOOGLE_SHEET_NAME)
-                    
+
                     q_clean = closure_query.strip().lower()
                     found_match = False
-                    
+
                     # Fetch template headers as the source of truth
                     template_ws = workbook.worksheet("Template")
                     template_headers = template_ws.row_values(1)
-                    
+
                     all_sheets = workbook.worksheets()
                     sheet_dict = {ws.title.lower(): ws for ws in all_sheets if ws.title.lower() not in ["template", "summary"]}
-                    
+
                     # Calculate 4-month sweet spot and current month
                     now = datetime.now()
                     target_4m = (now - relativedelta(months=4)).strftime("%B %Y").lower()
                     current_m = now.strftime("%B %Y").lower()
-                    
+
                     priority_sheets = []
                     if target_4m in sheet_dict:
                         priority_sheets.append(sheet_dict[target_4m])
                     if current_m in sheet_dict and sheet_dict[current_m] not in priority_sheets:
                         priority_sheets.append(sheet_dict[current_m])
-                        
+
                     fallback_sheets = [ws for ws in all_sheets if ws not in priority_sheets and ws.title.lower() not in ["template", "summary"]]
                     ordered_sheets = priority_sheets + fallback_sheets
 
                     def process_sheet(ws):
                         headers = ws.row_values(1)
-                        
+
                         # Self-healing check: If 'Closed Date' header is missing, patch it from Template
                         closed_col_idx = None
                         for idx, h_name in enumerate(headers):
                             if "closed date" in h_name.lower():
                                 closed_col_idx = idx + 1
                                 break
-                        
+
                         if not closed_col_idx:
                             # Fallback to template layout length or append header
                             closed_col_idx = len(headers) + 1
                             ws.update_cell(1, closed_col_idx, "Closed Date")
-                        
+
                         all_vals = ws.get_all_values()
                         if len(all_vals) <= 1:
                             return False
-                            
+
                         # Precise search: Check File Number (Col C -> index 2) and Client Name (Col E -> index 4)
                         for r_idx, row_vals in enumerate(all_vals[1:], start=2):
                             file_no_val = str(row_vals[2]).lower() if len(row_vals) > 2 else ""
                             client_val = str(row_vals[4]).lower() if len(row_vals) > 4 else ""
-                            
+
                             if q_clean in file_no_val or q_clean in client_val:
                                 ws.update_cell(r_idx, closed_col_idx, closure_date_input)
                                 st.success(f"Successfully stamped **{closure_date_input}** on tab **{ws.title}** (Row {r_idx}) for match: `{closure_query}`")
@@ -923,12 +1055,12 @@ with tab_intake:
                                 break
                         except Exception:
                             continue
-                    
+
                     if not found_match:
                         st.warning(f"Could not find any matching record for '{closure_query}' across the worksheets.")
                 except Exception as e:
                     st.error(f"Error during legacy closure stamping: {e}")
-                    
+
 # ==============================================================================
 # WING 2: CROWN BOX ARCHIVAL TERMINAL (Frontend Direct Sync Bridge)
 # ==============================================================================
@@ -1046,12 +1178,12 @@ with tab_locator:
                             header_cell = doc.tables[0].rows[0].cells[0].text
                             c_match = re.search(r"Carton No\.?\s*([\s\S]+?)(?=CARTON DETAILS|$)", header_cell, re.IGNORECASE)
                             c_no = re.sub(r"\s+", " ", c_match.group(1)).strip() if c_match else new_box_file.name.replace(".docx", "")
-                        
+
                         inserted = 0
                         duplicates = 0
                         conn = sqlite3.connect(db_path, timeout=10)
                         cur = conn.cursor()
-                        
+
                         cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_carton_file ON archive_records(carton_no, file_no)")
 
                         for t in doc.tables:
