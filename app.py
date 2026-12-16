@@ -531,17 +531,13 @@ def extract_jotform_data(pdf_file):
         .replace("\xa0", " ")
     )
 
-    extraction_mode = "Native PDF Text"
-
     # Detect browser Print-to-PDF (outlined webfonts with no English form fields)
     if "as per nric" not in full_text.lower() and "full name" not in full_text.lower():
         if pytesseract is not None:
             try:
                 ocr_pages = []
-                # OCR up to the first 3 pages (party details, contacts, & grounds)
                 for idx in range(min(len(pdf), 3)):
                     img = pdf[idx].render(scale=2.2).to_pil()
-                    # --psm 6 keeps 2-column Jotform labels and values on the same horizontal line
                     ocr_txt = pytesseract.image_to_string(img, config="--psm 6")
                     ocr_pages.append(ocr_txt)
                 full_text = (
@@ -549,11 +545,8 @@ def extract_jotform_data(pdf_file):
                     .replace("\r\n", "\n")
                     .replace("\r", "\n")
                 )
-                extraction_mode = "Auto-OCR Fallback (Tesseract)"
-            except Exception as e:
-                extraction_mode = f"OCR Failed ({e}) — check packages.txt"
-        else:
-            extraction_mode = "OCR Unavailable — add pytesseract to requirements.txt & tesseract-ocr to packages.txt"
+            except Exception:
+                pass
 
     lower_text = full_text.lower()
 
@@ -648,8 +641,6 @@ def extract_jotform_data(pdf_file):
         "res_mob": res_mob,
         "res_email": res_email,
         "referral": referral,
-        "_extract_mode": extraction_mode,
-        "_raw_debug": full_text,
     }
 
 
@@ -768,46 +759,31 @@ tab_intake, tab_crown, tab_locator = st.tabs([
 # WING 1: INTAKE PIPELINE, COVER GENERATOR & QUICK CLOSURE STAMP
 # ==============================================================================
 with tab_intake:
-    intake_mode = st.radio(
-        "Select Intake Processing Module",
-        options=[
-            "📄 Legacy Open File Sheet (.docx)",
-            "🌐 Jotform Intake Export (.pdf)",
-        ],
-        horizontal=True,
-        key="intake_module_selector",
+    st.markdown(
+        "Drop in your **Open File Sheet (`.docx`)** or **Jotform Intake Export (`.pdf`)** — ChambersOS auto-detects the format, indexes against the master matrix, and generates the vector cover sheet."
     )
 
-    if intake_mode == "📄 Legacy Open File Sheet (.docx)":
-        st.markdown(
-            "Drop in your completed **Open File Sheet (`.docx`)** to auto-index against the master matrix and generate the vector cover sheet."
-        )
-        uploaded_file = st.file_uploader(
-            "Drop Open File Sheet (.docx) here",
-            type=["docx"],
-            key=f"uploader_docx_{st.session_state['uploader_key']}",
-        )
-    else:
-        st.markdown(
-            "Drop in your **Jotform Divorce Client Intake (`.pdf`)** export to extract party details, auto-index against the master matrix, and generate the vector cover sheet."
-        )
-        uploaded_file = st.file_uploader(
-            "Drop Jotform Intake PDF (.pdf) here",
-            type=["pdf"],
-            key=f"uploader_pdf_{st.session_state['uploader_key']}",
-        )
+    uploaded_file = st.file_uploader(
+        "Drop Open File Sheet (.docx) or Jotform PDF (.pdf) here",
+        type=["docx", "pdf"],
+        key=f"uploader_{st.session_state['uploader_key']}",
+    )
 
     if uploaded_file:
-        file_id = f"{intake_mode}_{uploaded_file.name}"
+        file_id = uploaded_file.name
 
         if file_id not in st.session_state["processed_data"]:
-            with st.spinner(
-                "Parsing intake parameters and synchronizing sequence..."
-            ):
-                if intake_mode == "📄 Legacy Open File Sheet (.docx)":
-                    extracted = extract_matter_data(uploaded_file)
-                else:
+            is_pdf = file_id.lower().endswith(".pdf")
+            spinner_msg = (
+                "Jotform PDF detected — parsing intake parameters and synchronizing sequence..."
+                if is_pdf
+                else "Open File Sheet (.docx) detected — parsing intake parameters and synchronizing sequence..."
+            )
+            with st.spinner(spinner_msg):
+                if is_pdf:
                     extracted = extract_jotform_data(uploaded_file)
+                else:
+                    extracted = extract_matter_data(uploaded_file)
 
                 sheet = get_google_sheet()
                 next_no, target_row, next_idx = get_next_matter_number(sheet)
@@ -839,8 +815,6 @@ with tab_intake:
                     "res_mob": extracted["res_mob"],
                     "res_email": extracted["res_email"],
                     "referral": extracted["referral"],
-                    "_extract_mode": extracted.get("_extract_mode", ""),
-                    "_raw_debug": extracted.get("_raw_debug", ""),
                 }
                 st.session_state["pdf_binary_store"][file_id] = initial_pdf
 
@@ -848,17 +822,7 @@ with tab_intake:
 
         st.markdown("---")
         st.subheader("📄 Generated Vector Cover Preview")
-        if active_data.get("_extract_mode"):
-            st.caption(f"Extraction engine: **{active_data['_extract_mode']}**")
         render_pdf_preview(st.session_state["pdf_binary_store"][file_id])
-
-        if intake_mode == "🌐 Jotform Intake Export (.pdf)":
-            with st.expander("🛠️ Parser X-Ray (Raw Extracted Text)", expanded=False):
-                raw_dbg = active_data.get("_raw_debug", "")
-                st.code(
-                    raw_dbg[:2500] if raw_dbg.strip() else "[EMPTY]",
-                    language="text",
-                )
 
         st.write("")
         c_approve, c_cancel = st.columns([1, 1])
