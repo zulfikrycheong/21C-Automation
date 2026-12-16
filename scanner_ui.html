@@ -3,101 +3,536 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 <style>
   :root {
-    --primary: #1e40af;
-    --primary-hover: #1d4ed8;
-    --success: #059669;
-    --warning: #d97706;
+    --bg: #ffffff;
+    --surface: #f8f9fa;
+    --surface-hover: #f1f3f5;
+    --input-bg: #ffffff;
+    --border: rgba(15, 23, 42, 0.12);
+    --border-strong: rgba(15, 23, 42, 0.22);
+    --text: #111318;
+    --text-muted: #646c79;
+    --accent: #b8963e;
+    --accent-hover: #a68532;
+    --accent-soft: rgba(184, 150, 62, 0.12);
+    --accent-text: #ffffff;
+    --primary: var(--accent);
+    --success: #2f855a;
+    --success-soft: rgba(47, 133, 90, 0.12);
+    --warning: #c0841a;
     --danger: #dc2626;
-    --surface: #ffffff;
-    --background: #f8fafc;
-    --border: #e2e8f0;
-    --text: #0f172a;
-    --text-muted: #64748b;
+    --modal-backdrop: rgba(15, 23, 42, 0.55);
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { background: var(--background); color: var(--text); padding: 10px; }
+
+  [data-theme="dark"] {
+    --bg: #0e1117;
+    --surface: #161922;
+    --surface-hover: #1d212c;
+    --input-bg: #0e1117;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-strong: rgba(255, 255, 255, 0.20);
+    --text: #f1f2f4;
+    --text-muted: #8b92a2;
+    --accent: #c9a84c;
+    --accent-hover: #d8b960;
+    --accent-soft: rgba(201, 168, 76, 0.14);
+    --accent-text: #0e1117;
+    --primary: var(--accent);
+    --success: #38a169;
+    --success-soft: rgba(56, 161, 105, 0.15);
+    --warning: #d69e2e;
+    --danger: #ef4444;
+    --modal-backdrop: rgba(0, 0, 0, 0.72);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    padding: 14px;
+    transition: background-color 0.18s ease, color 0.18s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .top-utility {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .sync-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .theme-toggle {
+    padding: 9px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .theme-toggle:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 
   .card {
     background: var(--surface);
-    border-radius: 10px;
+    border-radius: 8px;
     border: 1px solid var(--border);
     padding: 16px;
     margin-bottom: 14px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
   }
-  .form-label { font-size: 0.82rem; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .form-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+  }
+
   .form-control {
     width: 100%;
     padding: 10px 12px;
-    font-size: 0.95rem;
-    border: 1px solid #cbd5e1;
+    font-size: 0.88rem;
+    border: 1px solid var(--border-strong);
     border-radius: 6px;
-    background: #fff;
+    background: var(--input-bg);
+    margin-bottom: 13px;
+    color: var(--text);
+    transition: border-color 0.15s ease;
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .form-control::placeholder {
+    color: var(--text-muted);
+    opacity: 0.65;
+  }
+
+  #cartonNumberInput,
+  #editLine1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.86rem;
+  }
+
+  .capacity-container {
+    margin-top: 2px;
+  }
+
+  .capacity-text {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .progress-bg {
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.2s ease, background-color 0.2s ease;
+  }
+
+  .camera-box {
+    display: none;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 12px;
+    border: 1px solid var(--border-strong);
+  }
+
+  .video-wrapper {
+    position: relative;
+    width: 100%;
+    background: #000;
+  }
+
+  video {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .camera-frame {
+    position: absolute;
+    top: 8%;
+    left: 6%;
+    right: 6%;
+    bottom: 8%;
+    pointer-events: none;
+    border: 1.5px dashed rgba(201, 168, 76, 0.75);
+    border-radius: 6px;
+  }
+
+  .camera-controls {
+    padding: 10px;
+    background: #0c0d10;
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .btn {
+    padding: 9px 14px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .btn-success {
+    background: var(--success-soft);
+    border-color: rgba(56, 161, 105, 0.35);
+    color: var(--success);
+    font-weight: 600;
+  }
+
+  .btn-success:hover {
+    background: var(--success);
+    border-color: var(--success);
+    color: #ffffff;
+  }
+
+  .btn-secondary {
+    background: var(--input-bg);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-block {
+    width: 100%;
+  }
+
+  .badge-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  .badge-btn {
+    background: var(--surface-hover);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .badge-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .modifier-btn {
+    background: var(--surface-hover);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 500;
+    cursor: pointer;
+    margin-left: 3px;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .modifier-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .queue-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
     margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .queue-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .queue-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .queue-actions .btn {
+    padding: 7px 12px;
+    font-size: 0.8rem;
+  }
+
+  .file-item {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 11px 36px 11px 13px;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    position: relative;
+    cursor: pointer;
+    line-height: 1.45;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .file-item:hover {
+    border-left-color: var(--accent);
+    background: var(--surface-hover);
+  }
+
+  .file-item-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 3px;
+  }
+
+  .file-item .line-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-right: 4px;
+  }
+
+  .file-item .file-no {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem;
+    font-weight: 600;
     color: var(--text);
   }
-  .form-control:focus { outline: none; border-color: var(--primary); }
 
-  .capacity-container { margin-bottom: 12px; }
-  .capacity-text { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; color: var(--text-muted); }
-  .progress-bg { width: 100%; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
-  .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.2s ease; }
-
-  .camera-box { display: none; background: #000; border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
-  .video-wrapper { position: relative; width: 100%; background: #000; }
-  video { width: 100%; height: auto; display: block; }
-  .camera-frame { position: absolute; top: 8%; left: 6%; right: 6%; bottom: 8%; pointer-events: none; border: 2px dashed rgba(255, 255, 255, 0.5); border-radius: 6px; }
-  .camera-controls { padding: 12px; background: #0f172a; display: flex; gap: 8px; }
-
-  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-  .btn { padding: 12px 14px; font-size: 0.92rem; font-weight: 600; border: none; border-radius: 6px; cursor: pointer; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .btn-success { background: var(--success); color: #fff; }
-  .btn-secondary { background: #f1f5f9; color: var(--text); border: 1px solid #cbd5e1; }
-  .btn-block { width: 100%; }
-
-  .badge-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-  .badge-btn { background: #e2e8f0; color: #1e293b; border: none; padding: 4px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-  .modifier-btn { background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
-
-  .queue-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  .queue-count { font-size: 0.88rem; font-weight: 700; color: var(--text-muted); }
-  .file-item {
-    background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.88rem; position: relative; cursor: pointer; line-height: 1.45;
+  .file-item .matter-type {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid rgba(184, 150, 62, 0.3);
+    padding: 1px 7px;
+    border-radius: 4px;
   }
-  .file-item .line-label { font-weight: 700; color: #475569; }
-  .file-item .file-no { font-weight: 700; color: var(--primary); }
-  .file-item .matter-type { font-weight: 600; color: var(--success); }
-  .file-item .del-btn { position: absolute; right: 8px; top: 8px; background: none; border: none; color: var(--danger); cursor: pointer; font-size: 1.2rem; padding: 2px 8px; }
 
-  .modal-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.6); display: none; justify-content: center; align-items: flex-end; z-index: 100; }
-  .modal-card { background: #fff; width: 100%; max-width: 580px; border-radius: 16px 16px 0 0; padding: 20px 16px; max-height: 90vh; overflow-y: auto; }
-  .ocr-banner { background: #eff6ff; color: var(--primary); padding: 10px 14px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
-  .spinner { border: 2px solid #bfdbfe; border-top: 2px solid var(--primary); border-radius: 50%; width: 14px; height: 14px; animation: spin 0.7s linear infinite; }
-  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  .file-item .client-line {
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .file-item .meta-line {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .file-item .del-btn {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1.1rem;
+    line-height: 1;
+    padding: 4px 7px;
+    border-radius: 4px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .file-item .del-btn:hover {
+    color: var(--danger);
+    background: rgba(220, 38, 38, 0.1);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 20px 12px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--modal-backdrop);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: none;
+    justify-content: center;
+    align-items: flex-end;
+    z-index: 100;
+  }
+
+  .modal-card {
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-bottom: none;
+    width: 100%;
+    max-width: 580px;
+    border-radius: 12px 12px 0 0;
+    padding: 20px 18px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-title {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ocr-banner {
+    background: var(--accent-soft);
+    border: 1px solid rgba(184, 150, 62, 0.35);
+    color: var(--accent);
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    font-weight: 500;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .spinner {
+    border: 2px solid var(--accent-soft);
+    border-top: 2px solid var(--accent);
+    border-radius: 50%;
+    width: 13px;
+    height: 13px;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
 </style>
 </head>
 <body>
 
-<div class="btn-row" style="margin-top: 10px;">
-  <button class="btn btn-secondary" onclick="cloudPull()">🔄 Pull Carton</button>
-  <button class="btn btn-primary" onclick="cloudPush()">🚀 Push Carton</button>
+<div class="top-utility">
+  <div class="sync-group">
+    <button class="btn btn-secondary" onclick="cloudPull()">Pull Carton</button>
+    <button class="btn btn-primary" onclick="cloudPush()">Push Carton</button>
+  </div>
+  <button class="theme-toggle" id="themeToggleBtn" onclick="toggleManualTheme()">Theme</button>
 </div>
 
 <div class="card">
   <label class="form-label">Carton Number (Box Identifier)</label>
-  <input type="text" id="cartonNumberInput" class="form-control" placeholder="e.g. YYLEE – 21C - 282- YX" oninput="saveCartonState()">
-  
+  <input type="text" id="cartonNumberInput" class="form-control" placeholder="e.g. YYLEE – 21C - 282 - YX" oninput="saveCartonState()">
+
   <label class="form-label">Active Archive Department</label>
   <select id="departmentSelect" class="form-control" onchange="changeDepartment()">
-    <option value="CONVEYANCING" selected>Conveyancing & Real Estate (YY Lee / JL / SH)</option>
-    <option value="FAMILY">Family & Matrimonial (21 Chambers / YX / YT)</option>
-    <option value="PROBATE">Probate & Estate (SL / KYE)</option>
+    <option value="CONVEYANCING" selected>Conveyancing &amp; Real Estate (YY Lee / JL / SH)</option>
+    <option value="FAMILY">Family &amp; Matrimonial (21 Chambers / YX / YT)</option>
+    <option value="PROBATE">Probate &amp; Estate (SL / KYE)</option>
   </select>
 
   <div class="capacity-container">
@@ -123,8 +558,8 @@
       <div class="camera-frame"></div>
     </div>
     <div class="camera-controls">
-      <button class="btn btn-success" style="flex:1" onclick="snapPhoto()">Snap & Parse</button>
-      <button class="btn btn-secondary" style="background:#334155; color:#fff; border:none;" onclick="closeCamera()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="snapPhoto()">Snap &amp; Parse</button>
+      <button class="btn btn-secondary" style="background:#1d212c; color:#f1f2f4; border-color:rgba(255,255,255,0.18);" onclick="closeCamera()">Cancel</button>
     </div>
   </div>
   <canvas id="snapshotCanvas" style="display:none"></canvas>
@@ -132,25 +567,23 @@
 
 <div class="card">
   <div class="queue-header">
-      <div class="queue-count" id="queueCount">0 Files in Active Box</div>
-      <div style="display: flex; gap: 8px; align-items: center;">
-          <button class="btn btn-success" style="padding: 8px 14px; font-size: 0.85rem;" onclick="generateWordDoc()">Export .docx</button>
-          <button class="btn btn-success" style="padding: 8px 14px; font-size: 0.85rem;" onclick="closeCartonAndSync()">✅ Close Carton</button>
-      </div>
+    <div class="queue-count" id="queueCount">0 Files in Active Box</div>
+    <div class="queue-actions">
+      <button class="btn btn-secondary" onclick="generateWordDoc()">Export .docx</button>
+      <button class="btn btn-success" onclick="closeCartonAndSync()">Close Carton</button>
+    </div>
   </div>
   <div id="fileQueueContainer"></div>
 </div>
-  
-<!-- Edit Modal -->
+
 <div class="modal-backdrop" id="editModal">
   <div class="modal-card">
     <div id="ocrStatus" class="ocr-banner" style="display:none"><div class="spinner"></div> <span>Parsing physical jacket...</span></div>
-    <h2 style="font-size: 1.15rem; margin-bottom: 14px;">Review & Standardize Record</h2>
+    <h2 class="modal-title">Review &amp; Standardize Record</h2>
 
     <label class="form-label">
       1. File Number
       <span style="float: right; text-transform: none; font-weight: normal;">
-        Tags: 
         <button type="button" class="modifier-btn" onclick="toggleTag('[ABORTED]')">[ABORTED]</button>
         <button type="button" class="modifier-btn" onclick="toggleTag('(Vol 1)')">Vol 1</button>
         <button type="button" class="modifier-btn" onclick="toggleTag('(Vol 2)')">Vol 2</button>
@@ -163,7 +596,7 @@
 
     <label class="form-label">3. Master Taxonomy</label>
     <select id="editLine3Select" class="form-control" onchange="handleMatterChange(this.value)" onkeydown="handleModalKeyDown(event)"></select>
-    
+
     <div id="customMatterDiv" style="display: none; margin-top: -6px; margin-bottom: 12px;">
       <input type="text" id="editLine3Custom" class="form-control" placeholder="Enter custom matter description..." onkeydown="handleModalKeyDown(event)">
     </div>
@@ -183,14 +616,52 @@
     </div>
     <textarea id="editLine4" class="form-control" rows="2" placeholder="Property Address or Case Number" onkeydown="handleModalKeyDown(event)"></textarea>
 
-    <div class="btn-row" style="margin-top: 16px;">
+    <div class="btn-row" style="margin-top: 14px; margin-bottom: 0;">
       <button class="btn btn-secondary" onclick="closeModal()">Discard</button>
-      <button class="btn btn-success" id="doneAppendBtn" onclick="saveRecordFromModal()">Done & Append ↵</button>
+      <button class="btn btn-primary" id="doneAppendBtn" onclick="saveRecordFromModal()">Done &amp; Append ↵</button>
     </div>
   </div>
 </div>
 
 <script>
+  let manualThemeOverride = null;
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    const btn = document.getElementById('themeToggleBtn');
+    if (btn) btn.textContent = theme === 'dark' ? 'Light' : 'Dark';
+  }
+
+  function detectHostTheme() {
+    try {
+      const target = window.parent.document.querySelector('[data-testid="stAppViewContainer"]') || window.parent.document.body;
+      const bg = window.parent.getComputedStyle(target).backgroundColor;
+      const rgb = bg.match(/\d+/g);
+      if (rgb && rgb.length >= 3) {
+        const lum = (0.299 * Number(rgb[0])) + (0.587 * Number(rgb[1])) + (0.114 * Number(rgb[2]));
+        return lum < 128 ? 'dark' : 'light';
+      }
+    } catch (e) {}
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function syncTheme() {
+    if (manualThemeOverride) return;
+    applyTheme(detectHostTheme());
+  }
+
+  function toggleManualTheme() {
+    const current = document.documentElement.getAttribute('data-theme') || 'light';
+    manualThemeOverride = current === 'dark' ? 'light' : 'dark';
+    applyTheme(manualThemeOverride);
+  }
+
+  syncTheme();
+  setInterval(syncTheme, 1200);
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTheme);
+  }
+
   const TAXONOMY_OPTIONS = {
     CONVEYANCING: [
       "Purchase", "Sale", "BUC Purchase", "HDB Purchase", "Purchase (JTC)",
@@ -221,11 +692,15 @@
   let fileQueue = [];
   let currentEditingIndex = -1;
   let videoStream = null;
+  let lastKnownCarton = "";
 
   window.addEventListener('DOMContentLoaded', () => {
+    syncTheme();
     loadCartonState();
+    lastKnownCarton = document.getElementById('cartonNumberInput').value.trim();
     changeDepartment();
     updateCapacityDisplay();
+    renderQueue();
   });
 
   function saveCartonState() {
@@ -239,7 +714,7 @@
     const savedQueue = localStorage.getItem('chambersos_active_queue');
     if (savedCarton) document.getElementById('cartonNumberInput').value = savedCarton;
     if (savedQueue) {
-      try { fileQueue = JSON.parse(savedQueue); renderQueue(); } catch(e) { fileQueue = []; }
+      try { fileQueue = JSON.parse(savedQueue); } catch(e) { fileQueue = []; }
     }
   }
 
@@ -284,14 +759,14 @@
 
     if (count >= limit) {
       bar.style.backgroundColor = "var(--danger)";
-      document.getElementById('capacityStatusText').textContent = "⚠️ CARTON FULL";
+      document.getElementById('capacityStatusText').textContent = "Carton Full";
       document.getElementById('capacityStatusText').style.color = "var(--danger)";
     } else if (count >= warn) {
       bar.style.backgroundColor = "var(--warning)";
       document.getElementById('capacityStatusText').textContent = "Carton Approaching Limit";
       document.getElementById('capacityStatusText').style.color = "var(--warning)";
     } else {
-      bar.style.backgroundColor = "var(--primary)";
+      bar.style.backgroundColor = "var(--accent)";
       document.getElementById('capacityStatusText').textContent = "Carton Fill Capacity";
       document.getElementById('capacityStatusText').style.color = "var(--text-muted)";
     }
@@ -547,14 +1022,14 @@
 
     if (!l1 || !l2 || !l3) { alert("Please ensure File Number, Client Name, and Matter Type are populated."); return; }
 
-    const record = { 
-      line1: l1, 
-      line2: l2, 
-      line3: l3, 
-      line4: l4, 
-      last_edited: new Date().toISOString() 
+    const record = {
+      line1: l1,
+      line2: l2,
+      line3: l3,
+      line4: l4,
+      last_edited: new Date().toISOString()
     };
-    
+
     if (currentEditingIndex >= 0) fileQueue[currentEditingIndex] = record;
     else fileQueue.push(record);
 
@@ -586,16 +1061,23 @@
     container.innerHTML = "";
     document.getElementById('queueCount').textContent = `${fileQueue.length} Files in Active Box`;
 
+    if (fileQueue.length === 0) {
+      container.innerHTML = '<div class="empty-state">No files queued in this carton yet.</div>';
+      return;
+    }
+
     fileQueue.forEach((item, idx) => {
       const div = document.createElement('div');
       div.className = 'file-item';
       div.onclick = (e) => { if (!e.target.classList.contains('del-btn')) openModal(idx); };
       div.innerHTML = `
         <button class="del-btn" onclick="deleteRecord(${idx})">&times;</button>
-        <div><span class="line-label">1.</span> <span class="file-no">${item.line1}</span></div>
-        <div><span class="line-label">2.</span> ${item.line2}</div>
-        <div><span class="line-label">3.</span> <span class="matter-type">${item.line3}</span></div>
-        ${item.line4 && item.line4 !== "-" ? `<div><span class="line-label">4.</span> ${item.line4}</div>` : ""}
+        <div class="file-item-head">
+          <span class="file-no">${item.line1}</span>
+          <span class="matter-type">${item.line3}</span>
+        </div>
+        <div class="client-line">${item.line2}</div>
+        ${item.line4 && item.line4 !== "-" ? `<div class="meta-line">${item.line4}</div>` : ""}
       `;
       container.appendChild(div);
     });
@@ -683,143 +1165,132 @@
     }
   }
 
-// --- GBA WIRELESS ADAPTER SYNC (per-carton file, merge-not-overwrite) ---
-const GH_TOKEN = "__GH_TOKEN__";
-const GH_REPO = "__GH_REPO__";
+  const GH_TOKEN = "__GH_TOKEN__";
+  const GH_REPO = "__GH_REPO__";
 
-function syncPath(cartonNo) {
-  const safe = (cartonNo || "UNASSIGNED").trim().replace(/[^A-Za-z0-9_\-]/g, "_");
-  return `carton_sync/${safe}.json`;
-}
+  function syncPath(cartonNo) {
+    const safe = (cartonNo || "UNASSIGNED").trim().replace(/[^A-Za-z0-9_\-]/g, "_");
+    return `carton_sync/${safe}.json`;
+  }
 
-async function ghGetFile(path) {
-  const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/${path}`, {
-    headers: { "Authorization": `Bearer ${GH_TOKEN}`, "Accept": "application/vnd.github+json" }
-  });
-  if (res.status === 404) return { data: null, sha: null };
-  if (!res.ok) throw new Error(`GitHub GET failed: ${res.status}`);
-  const json = await res.json();
-  const decoded = decodeURIComponent(escape(atob(json.content)));
-  return { data: JSON.parse(decoded), sha: json.sha };
-}
+  async function ghGetFile(path) {
+    const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/${path}`, {
+      headers: { "Authorization": `Bearer ${GH_TOKEN}`, "Accept": "application/vnd.github+json" }
+    });
+    if (res.status === 404) return { data: null, sha: null };
+    if (!res.ok) throw new Error(`GitHub GET failed: ${res.status}`);
+    const json = await res.json();
+    const decoded = decodeURIComponent(escape(atob(json.content)));
+    return { data: JSON.parse(decoded), sha: json.sha };
+  }
 
-async function ghPutFile(path, dataObj, sha) {
-  const jsonStr = JSON.stringify(dataObj, null, 2);
-  const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
-  const body = {
-    message: `Sync ${path} (${dataObj.queue.length} items) @ ${new Date().toISOString()}`,
-    content: encoded,
-  };
-  if (sha) body.sha = sha;
-  return fetch(`https://api.github.com/repos/${GH_REPO}/contents/${path}`, {
-    method: "PUT",
-    headers: {
-      "Authorization": `Bearer ${GH_TOKEN}`,
-      "Accept": "application/vnd.github+json",
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(body)
-  });
-}
+  async function ghPutFile(path, dataObj, sha) {
+    const jsonStr = JSON.stringify(dataObj, null, 2);
+    const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
+    const body = {
+      message: `Sync ${path} (${dataObj.queue.length} items) @ ${new Date().toISOString()}`,
+      content: encoded,
+    };
+    if (sha) body.sha = sha;
+    return fetch(`https://api.github.com/repos/${GH_REPO}/contents/${path}`, {
+      method: "PUT",
+      headers: {
+        "Authorization": `Bearer ${GH_TOKEN}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body)
+    });
+  }
 
-function mergeQueues(remoteQueue, localQueue) {
-  const byKey = new Map();
-  
-  (remoteQueue || []).forEach(item => byKey.set(item.line1, item));
-  
-  (localQueue || []).forEach(localItem => {
-    if (!byKey.has(localItem.line1)) {
-      byKey.set(localItem.line1, localItem);
-    } else {
-      const remoteItem = byKey.get(localItem.line1);
-      const localTime = new Date(localItem.last_edited || 0).getTime();
-      const remoteTime = new Date(remoteItem.last_edited || 0).getTime();
-      
-      if (localTime >= remoteTime) {
+  function mergeQueues(remoteQueue, localQueue) {
+    const byKey = new Map();
+
+    (remoteQueue || []).forEach(item => byKey.set(item.line1, item));
+
+    (localQueue || []).forEach(localItem => {
+      if (!byKey.has(localItem.line1)) {
         byKey.set(localItem.line1, localItem);
+      } else {
+        const remoteItem = byKey.get(localItem.line1);
+        const localTime = new Date(localItem.last_edited || 0).getTime();
+        const remoteTime = new Date(remoteItem.last_edited || 0).getTime();
+
+        if (localTime >= remoteTime) {
+          byKey.set(localItem.line1, localItem);
+        }
+      }
+    });
+
+    return Array.from(byKey.values());
+  }
+
+  async function cloudPush(status = "active") {
+    const cartonNo = document.getElementById('cartonNumberInput').value.trim() || "YYLEE-BOX-01";
+    const dept = document.getElementById('departmentSelect').value;
+    const path = syncPath(cartonNo);
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const { data: remote, sha } = await ghGetFile(path);
+        const merged = mergeQueues(remote ? remote.queue : [], fileQueue);
+        const payload = { carton_no: cartonNo, department: dept, queue: merged, status, last_updated: new Date().toISOString() };
+        const res = await ghPutFile(path, payload, sha);
+
+        if (res.status === 409) continue;
+        if (!res.ok) { alert("Cloud push failed: " + await res.text()); return false; }
+
+        fileQueue = merged;
+        renderQueue(); updateCapacityDisplay(); saveCartonState();
+        return true;
+      } catch (e) {
+        alert("Push error: " + e.message); return false;
       }
     }
-  });
-  
-  return Array.from(byKey.values());
-}
+    alert("Push failed after retries — try again in a moment.");
+    return false;
+  }
 
-async function cloudPush(status = "active") {
-  const cartonNo = document.getElementById('cartonNumberInput').value.trim() || "YYLEE-BOX-01";
-  const dept = document.getElementById('departmentSelect').value;
-  const path = syncPath(cartonNo);
+  async function closeCartonAndSync() {
+    if (fileQueue.length === 0) { alert("Queue is empty — nothing to close."); return; }
+    await generateWordDoc(false);
+    const ok = await cloudPush("closed");
+    if (ok) {
+      fileQueue = [];
+      renderQueue(); updateCapacityDisplay();
+      localStorage.removeItem('chambersos_active_queue');
+      alert("Carton closed, exported, and queued for warehouse indexing.");
+    }
+  }
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  function cloudPullOnCartonChange() {
+    const newCarton = document.getElementById('cartonNumberInput').value.trim();
+    if (newCarton && newCarton !== lastKnownCarton && fileQueue.length > 0) {
+      if (!confirm(`You have ${fileQueue.length} unsaved file(s) for "${lastKnownCarton}". Switching to "${newCarton}" will discard them from this screen unless already pushed. Continue?`)) {
+        document.getElementById('cartonNumberInput').value = lastKnownCarton;
+        return;
+      }
+      fileQueue = [];
+    }
+    lastKnownCarton = newCarton;
+    cloudPull();
+  }
+
+  async function cloudPull() {
+    const cartonNo = document.getElementById('cartonNumberInput').value.trim() || "YYLEE-BOX-01";
     try {
-      const { data: remote, sha } = await ghGetFile(path);
-      const merged = mergeQueues(remote ? remote.queue : [], fileQueue);
-      const payload = { carton_no: cartonNo, department: dept, queue: merged, status, last_updated: new Date().toISOString() };
-      const res = await ghPutFile(path, payload, sha);
-
-      if (res.status === 409) continue;
-      if (!res.ok) { alert("Cloud push failed: " + await res.text()); return false; }
-
-      fileQueue = merged;
+      const { data: remote } = await ghGetFile(syncPath(cartonNo));
+      if (!remote) { alert("No cloud record yet for " + cartonNo); return; }
+      fileQueue = mergeQueues(remote.queue, fileQueue);
+      if (remote.department) { document.getElementById('departmentSelect').value = remote.department; changeDepartment(); }
       renderQueue(); updateCapacityDisplay(); saveCartonState();
-      return true;
+      alert(`Pulled ${fileQueue.length} total files in ${cartonNo}.`);
     } catch (e) {
-      alert("Push error: " + e.message); return false;
+      alert("Pull error: " + e.message);
     }
   }
-  alert("Push failed after retries — try again in a moment.");
-  return false;
-}
 
-async function closeCartonAndSync() {
-  if (fileQueue.length === 0) { alert("Queue is empty — nothing to close."); return; }
-  await generateWordDoc(false);           
-  const ok = await cloudPush("closed");   
-  if (ok) {
-    fileQueue = [];
-    renderQueue(); updateCapacityDisplay();
-    localStorage.removeItem('chambersos_active_queue');
-    alert("Carton closed, exported, and queued for warehouse indexing. 📦");
-  }
-}
-
-let lastKnownCarton = "";
-
-window.addEventListener('DOMContentLoaded', () => {
-  loadCartonState();
-  lastKnownCarton = document.getElementById('cartonNumberInput').value.trim();
-  changeDepartment();
-  updateCapacityDisplay();
-});
-
-function cloudPullOnCartonChange() {
-  const newCarton = document.getElementById('cartonNumberInput').value.trim();
-  if (newCarton && newCarton !== lastKnownCarton && fileQueue.length > 0) {
-    if (!confirm(`You have ${fileQueue.length} unsaved file(s) for "${lastKnownCarton}". Switching to "${newCarton}" will discard them from this screen unless already pushed. Continue?`)) {
-      document.getElementById('cartonNumberInput').value = lastKnownCarton;
-      return;
-    }
-    fileQueue = [];
-  }
-  lastKnownCarton = newCarton;
-  cloudPull();
-}
-
-async function cloudPull() {
-  const cartonNo = document.getElementById('cartonNumberInput').value.trim() || "YYLEE-BOX-01";
-  try {
-    const { data: remote } = await ghGetFile(syncPath(cartonNo));
-    if (!remote) { alert("No cloud record yet for " + cartonNo); return; }
-    fileQueue = mergeQueues(remote.queue, fileQueue); 
-    if (remote.department) { document.getElementById('departmentSelect').value = remote.department; changeDepartment(); }
-    renderQueue(); updateCapacityDisplay(); saveCartonState();
-    alert(`Pulled — ${fileQueue.length} total files in ${cartonNo}. 📡`);
-  } catch (e) {
-    alert("Pull error: " + e.message);
-  }
-}
-
-document.getElementById('cartonNumberInput').addEventListener('change', cloudPullOnCartonChange);
-  
+  document.getElementById('cartonNumberInput').addEventListener('change', cloudPullOnCartonChange);
 </script>
 </body>
 </html>
