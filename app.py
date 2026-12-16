@@ -38,20 +38,16 @@ st.markdown(
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
         :root {
-            --bg-base: #0c0d10;
-            --bg-surface: #14161b;
-            --bg-elevated: #1b1e25;
-            --border-hairline: #242731;
-            --border-strong: #343846;
-            --text-primary: #f1f2f4;
-            --text-muted: #8b92a2;
-            --accent-gold: #c9a84c;
-            --accent-gold-dim: rgba(201, 168, 76, 0.12);
+            --accent: #b8963e;
+            --accent-hover: #caa64c;
+            --accent-soft: rgba(184, 150, 62, 0.12);
+            --border-subtle: rgba(128, 128, 128, 0.22);
+            --border-strong: rgba(128, 128, 128, 0.38);
+            --text-muted: rgba(128, 128, 128, 0.9);
         }
 
         html, body, [class*="css"] {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            color: var(--text-primary);
         }
 
         [data-testid="stDecoration"] {
@@ -63,182 +59,214 @@ st.markdown(
         }
 
         .block-container {
-            padding-top: 2rem !important;
+            padding-top: 1.8rem !important;
             padding-bottom: 3rem !important;
-            max-width: 1380px !important;
+            max-width: 1280px !important;
         }
 
         .topbar-wrap {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            padding-bottom: 1.25rem;
-            border-bottom: 1px solid var(--border-hairline);
-            margin-bottom: 1.5rem;
+            gap: 1.15rem;
+            padding-bottom: 1.15rem;
+            border-bottom: 1px solid var(--border-subtle);
+            margin-bottom: 1.25rem;
+        }
+
+        .logo-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            border-radius: 8px;
+            padding: 6px 12px;
+            flex-shrink: 0;
+        }
+
+        .logo-badge img {
+            height: 30px;
+            width: auto;
+            display: block;
         }
 
         .brand-eyebrow {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.7rem;
+            font-size: 0.68rem;
             font-weight: 500;
-            letter-spacing: 0.14em;
+            letter-spacing: 0.12em;
             text-transform: uppercase;
-            color: var(--accent-gold);
-            margin-bottom: 4px;
+            color: var(--accent);
+            margin-bottom: 2px;
         }
 
         .suite-title {
-            font-size: 1.65rem;
+            font-size: 1.45rem;
             font-weight: 700;
-            letter-spacing: -0.03em;
+            letter-spacing: -0.025em;
             margin: 0;
-            color: var(--text-primary);
             line-height: 1.2;
+            color: var(--text-color);
         }
 
         .suite-subtitle {
-            font-size: 0.88rem;
-            font-weight: 400;
+            font-size: 0.84rem;
             color: var(--text-muted);
-            margin-top: 4px;
+            margin-top: 2px;
         }
 
         .section-eyebrow {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.7rem;
+            font-size: 0.68rem;
             font-weight: 500;
-            letter-spacing: 0.12em;
+            letter-spacing: 0.11em;
             text-transform: uppercase;
             color: var(--text-muted);
-            margin-bottom: 0.4rem;
+            margin-bottom: 0.3rem;
         }
 
         .section-lead {
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             color: var(--text-muted);
             margin-bottom: 1rem;
         }
 
         .stTabs [data-baseweb="tab-list"] {
-            gap: 28px;
-            border-bottom: 1px solid var(--border-hairline);
+            gap: 24px;
+            border-bottom: 1px solid var(--border-subtle);
             padding-bottom: 0px;
-            background-color: transparent !important;
+            background: transparent !important;
+        }
+
+        .stTabs [data-baseweb="tab-highlight"] {
+            display: none !important;
         }
 
         .stTabs [data-baseweb="tab"] {
-            height: 44px;
+            height: 42px;
             white-space: nowrap !important;
             border-radius: 0px !important;
             padding: 8px 2px !important;
             font-weight: 500;
             font-size: 0.88rem;
-            letter-spacing: 0.01em;
             color: var(--text-muted) !important;
             border: none !important;
-            background-color: transparent !important;
+            border-bottom: 2px solid transparent !important;
+            background: transparent !important;
+            outline: none !important;
             box-shadow: none !important;
-            transition: color 0.15s ease;
+            transition: color 0.15s ease, border-color 0.15s ease;
         }
 
         .stTabs [data-baseweb="tab"]:hover {
-            color: var(--text-primary) !important;
+            color: var(--text-color) !important;
+        }
+
+        .stTabs [data-baseweb="tab"]:focus,
+        .stTabs [data-baseweb="tab"]:focus-visible,
+        .stTabs [data-baseweb="tab"]:active {
+            outline: none !important;
+            box-shadow: none !important;
+            border-top: none !important;
+            border-left: none !important;
+            border-right: none !important;
         }
 
         .stTabs [aria-selected="true"] {
-            color: var(--text-primary) !important;
+            color: var(--text-color) !important;
             font-weight: 600 !important;
-            border-bottom: 2px solid var(--accent-gold) !important;
-            background-color: transparent !important;
-        }
-
-        .stTabs [data-baseweb="tab-highlight"] {
-            background-color: var(--accent-gold) !important;
-            height: 2px !important;
+            border-bottom: 2px solid var(--accent) !important;
         }
 
         [data-testid="stFileUploaderDropzone"] {
-            padding: 1.75rem 1.5rem !important;
+            padding: 1.5rem !important;
             border-radius: 8px !important;
-            background-color: var(--bg-surface) !important;
+            background-color: var(--secondary-background-color) !important;
             border: 1px dashed var(--border-strong) !important;
-            transition: border-color 0.15s ease, background-color 0.15s ease;
+            transition: border-color 0.15s ease;
         }
 
         [data-testid="stFileUploaderDropzone"]:hover {
-            border-color: var(--accent-gold) !important;
-            background-color: var(--bg-elevated) !important;
+            border-color: var(--accent) !important;
         }
 
-        .stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
+        .stButton > button,
+        .stDownloadButton > button,
+        .stFormSubmitButton > button {
             border-radius: 6px !important;
             font-size: 0.85rem !important;
             font-weight: 500 !important;
-            padding: 0.55rem 1rem !important;
+            padding: 0.5rem 0.95rem !important;
             border: 1px solid var(--border-strong) !important;
-            background-color: var(--bg-surface) !important;
-            color: var(--text-primary) !important;
-            transition: all 0.15s ease !important;
+            background-color: var(--secondary-background-color) !important;
+            color: var(--text-color) !important;
+            box-shadow: none !important;
+            transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease !important;
         }
 
-        .stButton > button:hover, .stDownloadButton > button:hover, .stFormSubmitButton > button:hover {
-            border-color: var(--accent-gold) !important;
-            color: var(--accent-gold) !important;
+        .stButton > button:hover,
+        .stDownloadButton > button:hover,
+        .stFormSubmitButton > button:hover {
+            border-color: var(--accent) !important;
+            color: var(--accent) !important;
         }
 
-        .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {
-            background-color: var(--accent-gold) !important;
-            border-color: var(--accent-gold) !important;
-            color: #0c0d10 !important;
+        .stButton > button[kind="primary"],
+        .stDownloadButton > button[kind="primary"],
+        button[data-testid="stBaseButton-primary"],
+        button[data-testid="baseButton-primary"] {
+            background-color: var(--accent) !important;
+            border-color: var(--accent) !important;
+            color: #ffffff !important;
             font-weight: 600 !important;
         }
 
-        .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {
-            background-color: #d8b960 !important;
-            border-color: #d8b960 !important;
-            color: #0c0d10 !important;
+        .stButton > button[kind="primary"]:hover,
+        .stDownloadButton > button[kind="primary"]:hover,
+        button[data-testid="stBaseButton-primary"]:hover,
+        button[data-testid="baseButton-primary"]:hover {
+            background-color: var(--accent-hover) !important;
+            border-color: var(--accent-hover) !important;
+            color: #ffffff !important;
         }
 
-        .stButton > button:disabled {
-            opacity: 0.45 !important;
-        }
-
-        input:focus, select:focus, textarea:focus {
-            border-color: var(--accent-gold) !important;
-            box-shadow: 0 0 0 1px var(--accent-gold) !important;
+        .stButton > button:focus,
+        .stDownloadButton > button:focus,
+        .stFormSubmitButton > button:focus {
+            outline: none !important;
+            box-shadow: none !important;
         }
 
         [data-testid="stExpander"] {
-            background-color: var(--bg-surface) !important;
-            border: 1px solid var(--border-hairline) !important;
+            background-color: var(--secondary-background-color) !important;
+            border: 1px solid var(--border-subtle) !important;
             border-radius: 8px !important;
         }
 
         [data-testid="stMetric"] {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
+            background-color: var(--secondary-background-color);
+            border: 1px solid var(--border-subtle);
             border-radius: 8px;
-            padding: 0.9rem 1.1rem;
+            padding: 0.85rem 1.05rem;
         }
 
         [data-testid="stMetricLabel"] {
             font-family: 'JetBrains Mono', monospace !important;
             font-size: 0.68rem !important;
             text-transform: uppercase !important;
-            letter-spacing: 0.1em !important;
+            letter-spacing: 0.09em !important;
             color: var(--text-muted) !important;
         }
 
         [data-testid="stMetricValue"] {
             font-family: 'JetBrains Mono', monospace !important;
-            font-size: 1.45rem !important;
+            font-size: 1.4rem !important;
             font-weight: 600 !important;
-            color: var(--text-primary) !important;
         }
 
         .matter-brief {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
+            background: var(--secondary-background-color);
+            border: 1px solid var(--border-subtle);
             border-radius: 8px;
             padding: 1.1rem 1.25rem;
             margin-bottom: 1rem;
@@ -248,17 +276,16 @@ st.markdown(
             display: flex;
             justify-content: space-between;
             align-items: baseline;
-            padding-bottom: 0.85rem;
-            margin-bottom: 0.85rem;
-            border-bottom: 1px solid var(--border-hairline);
+            padding-bottom: 0.8rem;
+            margin-bottom: 0.8rem;
+            border-bottom: 1px solid var(--border-subtle);
         }
 
         .matter-no-display {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 1.35rem;
+            font-size: 1.3rem;
             font-weight: 600;
-            color: var(--text-primary);
-            letter-spacing: -0.02em;
+            color: var(--text-color);
         }
 
         .matter-pill {
@@ -267,9 +294,9 @@ st.markdown(
             font-weight: 600;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: var(--accent-gold);
-            background: var(--accent-gold-dim);
-            border: 1px solid rgba(201, 168, 76, 0.35);
+            color: var(--accent);
+            background: var(--accent-soft);
+            border: 1px solid rgba(184, 150, 62, 0.35);
             padding: 3px 9px;
             border-radius: 4px;
         }
@@ -292,30 +319,29 @@ st.markdown(
         .brief-val {
             font-size: 0.86rem;
             font-weight: 500;
-            color: var(--text-primary);
+            color: var(--text-color);
             word-break: break-word;
         }
 
         .brief-sub {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             color: var(--text-muted);
             margin-top: 2px;
         }
 
         .ledger-row {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
+            background: var(--secondary-background-color);
+            border: 1px solid var(--border-subtle);
             border-left: 2px solid var(--border-strong);
             border-radius: 6px;
-            padding: 0.85rem 1.1rem;
-            margin-bottom: 0.55rem;
-            transition: border-color 0.15s ease, background-color 0.15s ease;
+            padding: 0.85rem 1.05rem;
+            margin-bottom: 0.5rem;
+            transition: border-color 0.15s ease;
         }
 
         .ledger-row:hover {
-            border-left-color: var(--accent-gold);
-            background: var(--bg-elevated);
+            border-left-color: var(--accent);
         }
 
         .ledger-head {
@@ -323,77 +349,88 @@ st.markdown(
             justify-content: space-between;
             align-items: center;
             gap: 1rem;
-            margin-bottom: 0.35rem;
+            margin-bottom: 0.3rem;
         }
 
         .ledger-file {
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.92rem;
             font-weight: 600;
-            color: var(--text-primary);
+            color: var(--text-color);
         }
 
         .ledger-carton {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.74rem;
-            font-weight: 500;
-            color: var(--accent-gold);
-            background: var(--accent-gold-dim);
-            border: 1px solid rgba(201, 168, 76, 0.3);
+            font-size: 0.73rem;
+            font-weight: 600;
+            color: var(--accent);
+            background: var(--accent-soft);
+            border: 1px solid rgba(184, 150, 62, 0.32);
             padding: 2px 9px;
             border-radius: 4px;
             white-space: nowrap;
         }
 
         .ledger-client {
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             font-weight: 500;
-            color: var(--text-primary);
-            margin-bottom: 0.25rem;
+            color: var(--text-color);
+            margin-bottom: 0.2rem;
         }
 
         .ledger-meta {
             display: flex;
             flex-wrap: wrap;
-            gap: 0.35rem 1.25rem;
+            gap: 0.3rem 1.2rem;
             font-size: 0.78rem;
             color: var(--text-muted);
         }
 
         .ledger-source {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.7rem;
-            color: #626878;
-            margin-top: 0.4rem;
+            font-size: 0.69rem;
+            color: var(--text-muted);
+            opacity: 0.7;
+            margin-top: 0.35rem;
         }
 
         .divider-hairline {
             border: none;
-            border-top: 1px solid var(--border-hairline);
-            margin: 1.4rem 0;
+            border-top: 1px solid var(--border-subtle);
+            margin: 1.35rem 0;
+        }
+
+        iframe {
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
         }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-c_logo, c_title = st.columns([1, 5], vertical_alignment="center")
-with c_logo:
-    if os.path.exists("Company Logo.png"):
-        st.image("Company Logo.png", width=180)
-with c_title:
-    st.markdown(
-        """
-        <div class="topbar-wrap">
-            <div>
-                <div class="brand-eyebrow">21 CHAMBERS LLC // INTERNAL SUITE</div>
-                <h1 class="suite-title">ChambersOS</h1>
-                <div class="suite-subtitle">Matter Intake Pipeline, Crown Archival Terminal &amp; Warehouse Locator</div>
-            </div>
+
+def get_logo_markup():
+    if not os.path.exists("Company Logo.png"):
+        return ""
+    with open("Company Logo.png", "rb") as img_file:
+        encoded = base64.b64encode(img_file.read()).decode("utf-8")
+    return f'<div class="logo-badge"><img src="data:image/png;base64,{encoded}" alt="21 Chambers LLC"/></div>'
+
+
+st.markdown(
+    f"""
+    <div class="topbar-wrap">
+        {get_logo_markup()}
+        <div>
+            <div class="brand-eyebrow">21 CHAMBERS LLC // INTERNAL SUITE</div>
+            <h1 class="suite-title">ChambersOS</h1>
+            <div class="suite-subtitle">Matter Intake Pipeline, Crown Archival Terminal &amp; Warehouse Locator</div>
         </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 GOOGLE_SHEET_NAME = "21 Chambers LLC Client List"
 SHEET_TAB_NAME = datetime.now().strftime("%B %Y")
