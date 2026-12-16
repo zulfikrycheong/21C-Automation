@@ -3,3 +3,4 @@ gspread
 google-auth
 reportlab
 pypdfium2
+pytesseract
