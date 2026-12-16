@@ -1,5 +1,6 @@
 import base64
 from datetime import datetime
+import html
 import io
 import json
 import os
@@ -24,137 +25,376 @@ try:
 except ImportError:
     pytesseract = None
 
-# --- APP CONFIGURATION & BRANDING ---
 st.set_page_config(
-    page_title="ChambersOS | Practice Operations Suite",
+    page_title="ChambersOS | Practice Operations",
     page_icon="⚖️",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
-# Custom Executive Theme Injection (Theme-Aware & Native Streamlit Compatible)
 st.markdown(
     """
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        
-        /* Global Typography */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+        :root {
+            --bg-base: #0c0d10;
+            --bg-surface: #14161b;
+            --bg-elevated: #1b1e25;
+            --border-hairline: #242731;
+            --border-strong: #343846;
+            --text-primary: #f1f2f4;
+            --text-muted: #8b92a2;
+            --accent-gold: #c9a84c;
+            --accent-gold-dim: rgba(201, 168, 76, 0.12);
+        }
+
         html, body, [class*="css"] {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text-primary);
         }
-        
-        .main-header {
-            padding: 0.8rem 0rem 1.4rem 0rem;
-            border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+
+        [data-testid="stDecoration"] {
+            display: none !important;
+        }
+
+        header[data-testid="stHeader"] {
+            background: transparent !important;
+        }
+
+        .block-container {
+            padding-top: 2rem !important;
+            padding-bottom: 3rem !important;
+            max-width: 1380px !important;
+        }
+
+        .topbar-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border-hairline);
             margin-bottom: 1.5rem;
         }
-        
-        .suite-title {
-            font-size: 1.85rem;
-            font-weight: 800;
-            letter-spacing: -0.5px;
-            margin: 0;
-        }
-        
-        .suite-subtitle {
-            font-size: 0.95rem;
+
+        .brand-eyebrow {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
             font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--accent-gold);
+            margin-bottom: 4px;
+        }
+
+        .suite-title {
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            margin: 0;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+
+        .suite-subtitle {
+            font-size: 0.88rem;
+            font-weight: 400;
+            color: var(--text-muted);
             margin-top: 4px;
         }
-        
-        /* --- EXECUTIVE WING TABS (Clean Brushed Gold Overhaul) --- */
+
+        .section-eyebrow {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+        }
+
+        .section-lead {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
         .stTabs [data-baseweb="tab-list"] {
-            gap: 12px;
-            border-bottom: 2px solid rgba(128, 128, 128, 0.2);
-            padding-bottom: 2px;
-            overflow: visible !important;
+            gap: 28px;
+            border-bottom: 1px solid var(--border-hairline);
+            padding-bottom: 0px;
             background-color: transparent !important;
         }
-        
+
         .stTabs [data-baseweb="tab"] {
-            height: 48px;
+            height: 44px;
             white-space: nowrap !important;
-            border-radius: 6px 6px 0px 0px;
-            padding: 10px 22px !important;
-            font-weight: 600;
-            font-size: 0.92rem;
+            border-radius: 0px !important;
+            padding: 8px 2px !important;
+            font-weight: 500;
+            font-size: 0.88rem;
+            letter-spacing: 0.01em;
+            color: var(--text-muted) !important;
             border: none !important;
-            background-color: rgba(128, 128, 128, 0.08) !important;
-            overflow: visible !important;
-            outline: none !important;
+            background-color: transparent !important;
             box-shadow: none !important;
-            transition: all 0.2s ease;
+            transition: color 0.15s ease;
         }
-        
+
         .stTabs [data-baseweb="tab"]:hover {
-            color: #d4af37 !important;
+            color: var(--text-primary) !important;
         }
-        
-        .stTabs [data-baseweb="tab"]:focus, 
-        .stTabs [data-baseweb="tab"]:active {
-            outline: none !important;
-            box-shadow: none !important;
-        }
-        
-        .stTabs [data-baseweb="tab"] div {
-            overflow: visible !important;
-            color: inherit !important;
-        }
-        
-        /* Active Wing Tab: Brushed Gold Bottom Accent */
+
         .stTabs [aria-selected="true"] {
-            color: #d4af37 !important;
-            border-bottom: 3px solid #d4af37 !important;
-            background-color: rgba(212, 175, 55, 0.08) !important;
-            outline: none !important;
-            box-shadow: none !important;
+            color: var(--text-primary) !important;
+            font-weight: 600 !important;
+            border-bottom: 2px solid var(--accent-gold) !important;
+            background-color: transparent !important;
         }
-        
-        /* Kill Native Streamlit Red/Blue Focus Rings & Replace with Brushed Gold */
-        input:focus, select:focus, textarea:focus, button:focus {
-            border-color: #d4af37 !important;
-            box-shadow: 0 0 0 1px #d4af37 !important;
+
+        .stTabs [data-baseweb="tab-highlight"] {
+            background-color: var(--accent-gold) !important;
+            height: 2px !important;
         }
-        
-        /* Fix Metric Value Text */
-        [data-testid="stMetricValue"] {
-            font-size: 1.65rem !important;
-            white-space: normal !important;
-            word-break: break-word !important;
-        }
-        
-        /* Upload Area Styling */
+
         [data-testid="stFileUploaderDropzone"] {
-            padding: 3.5rem 2rem !important;
-            border-radius: 10px !important;
-            border: 2px dashed rgba(128, 128, 128, 0.3) !important;
-            transition: all 0.2s ease-in-out;
+            padding: 1.75rem 1.5rem !important;
+            border-radius: 8px !important;
+            background-color: var(--bg-surface) !important;
+            border: 1px dashed var(--border-strong) !important;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
         }
+
         [data-testid="stFileUploaderDropzone"]:hover {
-            border-color: #d4af37 !important;
+            border-color: var(--accent-gold) !important;
+            background-color: var(--bg-elevated) !important;
+        }
+
+        .stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
+            border-radius: 6px !important;
+            font-size: 0.85rem !important;
+            font-weight: 500 !important;
+            padding: 0.55rem 1rem !important;
+            border: 1px solid var(--border-strong) !important;
+            background-color: var(--bg-surface) !important;
+            color: var(--text-primary) !important;
+            transition: all 0.15s ease !important;
+        }
+
+        .stButton > button:hover, .stDownloadButton > button:hover, .stFormSubmitButton > button:hover {
+            border-color: var(--accent-gold) !important;
+            color: var(--accent-gold) !important;
+        }
+
+        .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {
+            background-color: var(--accent-gold) !important;
+            border-color: var(--accent-gold) !important;
+            color: #0c0d10 !important;
+            font-weight: 600 !important;
+        }
+
+        .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {
+            background-color: #d8b960 !important;
+            border-color: #d8b960 !important;
+            color: #0c0d10 !important;
+        }
+
+        .stButton > button:disabled {
+            opacity: 0.45 !important;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent-gold) !important;
+            box-shadow: 0 0 0 1px var(--accent-gold) !important;
+        }
+
+        [data-testid="stExpander"] {
+            background-color: var(--bg-surface) !important;
+            border: 1px solid var(--border-hairline) !important;
+            border-radius: 8px !important;
+        }
+
+        [data-testid="stMetric"] {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 8px;
+            padding: 0.9rem 1.1rem;
+        }
+
+        [data-testid="stMetricLabel"] {
+            font-family: 'JetBrains Mono', monospace !important;
+            font-size: 0.68rem !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.1em !important;
+            color: var(--text-muted) !important;
+        }
+
+        [data-testid="stMetricValue"] {
+            font-family: 'JetBrains Mono', monospace !important;
+            font-size: 1.45rem !important;
+            font-weight: 600 !important;
+            color: var(--text-primary) !important;
+        }
+
+        .matter-brief {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 8px;
+            padding: 1.1rem 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .matter-brief-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding-bottom: 0.85rem;
+            margin-bottom: 0.85rem;
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        .matter-no-display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .matter-pill {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--accent-gold);
+            background: var(--accent-gold-dim);
+            border: 1px solid rgba(201, 168, 76, 0.35);
+            padding: 3px 9px;
+            border-radius: 4px;
+        }
+
+        .brief-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem 1rem;
+        }
+
+        .brief-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.66rem;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .brief-val {
+            font-size: 0.86rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .brief-sub {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .ledger-row {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-left: 2px solid var(--border-strong);
+            border-radius: 6px;
+            padding: 0.85rem 1.1rem;
+            margin-bottom: 0.55rem;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .ledger-row:hover {
+            border-left-color: var(--accent-gold);
+            background: var(--bg-elevated);
+        }
+
+        .ledger-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .ledger-file {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .ledger-carton {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 500;
+            color: var(--accent-gold);
+            background: var(--accent-gold-dim);
+            border: 1px solid rgba(201, 168, 76, 0.3);
+            padding: 2px 9px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        .ledger-client {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .ledger-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem 1.25rem;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .ledger-source {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: #626878;
+            margin-top: 0.4rem;
+        }
+
+        .divider-hairline {
+            border: none;
+            border-top: 1px solid var(--border-hairline);
+            margin: 1.4rem 0;
         }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-# --- WORKSPACE TOP BAR ---
-c_logo, c_title = st.columns([1, 4])
+c_logo, c_title = st.columns([1, 5], vertical_alignment="center")
 with c_logo:
     if os.path.exists("Company Logo.png"):
-        st.image("Company Logo.png", width=220)
+        st.image("Company Logo.png", width=180)
 with c_title:
     st.markdown(
         """
-        <div class="main-header">
-            <h1 class="suite-title">⚖️ ChambersOS Legal Automation Hub</h1>
-            <div class="suite-subtitle">Integrated Matter Intake Engine & Crown Worldwide Archival Terminal</div>
+        <div class="topbar-wrap">
+            <div>
+                <div class="brand-eyebrow">21 CHAMBERS LLC // INTERNAL SUITE</div>
+                <h1 class="suite-title">ChambersOS</h1>
+                <div class="suite-subtitle">Matter Intake Pipeline, Crown Archival Terminal &amp; Warehouse Locator</div>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-# --- 1. GOOGLE SHEETS MATRIX SYNC ---
 GOOGLE_SHEET_NAME = "21 Chambers LLC Client List"
 SHEET_TAB_NAME = datetime.now().strftime("%B %Y")
 CURRENT_YEAR = datetime.now().strftime("%Y")
@@ -224,7 +464,6 @@ def get_next_matter_number(sheet):
     return next_no, target_row, next_idx
 
 
-# --- 2. VECTOR PDF ENGINE ---
 def generate_perfect_pdf(
     matter_no, clients_text, contacts_text, matter_type, date_opened
 ):
@@ -266,7 +505,6 @@ def generate_perfect_pdf(
         leading=26,
         alignment=TA_CENTER,
     )
-
     style_giant_foot = ParagraphStyle(
         "GiantFoot",
         fontName="Helvetica-Bold",
@@ -401,7 +639,6 @@ def generate_perfect_pdf(
     return buffer.getvalue()
 
 
-# --- 3A. DOCX PARSER ENGINE (LEGACY MODULE) ---
 def extract_matter_data(doc_path):
     doc = docx.Document(doc_path)
     text_lines = []
@@ -501,7 +738,6 @@ def extract_matter_data(doc_path):
     }
 
 
-# --- 3B. JOTFORM PDF PARSER ENGINE (TEXT LAYER + AUTO OCR FALLBACK) ---
 def extract_jotform_data(pdf_file):
     pdf_file.seek(0)
     pdf_bytes = pdf_file.read()
@@ -531,7 +767,6 @@ def extract_jotform_data(pdf_file):
         .replace("\xa0", " ")
     )
 
-    # Detect browser Print-to-PDF (outlined webfonts with no English form fields)
     if "as per nric" not in full_text.lower() and "full name" not in full_text.lower():
         if pytesseract is not None:
             try:
@@ -583,7 +818,6 @@ def extract_jotform_data(pdf_file):
     applicant_name = _clean_name(app_match, "occupation")
     respondent_name = _clean_name(res_match, "occupation")
 
-    # Drop Jotform URL header lines & firm numbers so submission IDs never spoof phone numbers
     filtered_lines = [
         line for line in full_text.splitlines()
         if "jotform.com" not in line.lower() and "http" not in line.lower()
@@ -646,14 +880,12 @@ def extract_jotform_data(pdf_file):
 
 def render_pdf_preview(pdf_bytes):
     pdf = pdfium.PdfDocument(pdf_bytes)
-    for i, page in enumerate(pdf):
+    for page in pdf:
         image = page.render(scale=2).to_pil()
-        st.image(image, caption=f"Page {i + 1}", use_container_width=True)
+        st.image(image, use_container_width=True)
 
 
 def sync_closed_cartons_from_cloud(db_path):
-    """Pulls all closed carton_sync/*.json files from the repo and
-    ingests any new or updated matters into the archive."""
     paths = repo_sync.list_carton_sync_files()
     conn = sqlite3.connect(db_path, timeout=10)
     cur = conn.cursor()
@@ -707,7 +939,6 @@ def sync_closed_cartons_from_cloud(db_path):
     return results
 
 
-# --- INITIALIZE SESSION STATE ---
 if "uploader_key" not in st.session_state:
     st.session_state["uploader_key"] = 0
 if "processed_data" not in st.session_state:
@@ -717,15 +948,10 @@ if "pdf_binary_store" not in st.session_state:
 if "synced_records" not in st.session_state:
     st.session_state["synced_records"] = set()
 
-# --- SIDEBAR CONFIGURATION ---
 with st.sidebar:
-    st.markdown("### ⚙️ SYSTEM SETTINGS")
-    with st.expander("🌐 MASTER SHEET SETUP", expanded=False):
-        st.markdown("""
-            **Connecting a New Master Sheet:**
-1. Open your target Google Sheet.
-2. Share the file with **Editor** permissions to:
-        """)
+    st.markdown('<div class="section-eyebrow">System Configuration</div>', unsafe_allow_html=True)
+    with st.expander("Master Sheet Access", expanded=False):
+        st.markdown("Share your target Google Sheet with **Editor** permissions to:")
         try:
             if os.path.exists("credentials.json"):
                 with open("credentials.json") as f:
@@ -746,26 +972,25 @@ with st.sidebar:
             svc_email = "your-service-account@iam.gserviceaccount.com"
 
         st.code(svc_email, language="text")
-        st.caption("Ensure 'Notify people' is unchecked before sharing.")
+        st.caption("Uncheck 'Notify people' before sharing.")
 
-# --- DUAL-WING TO TRIPLE-WING SUITE TABS ---
 tab_intake, tab_crown, tab_locator = st.tabs([
-    "📥 Intake Pipeline & Cover Generator",
-    "📦 Crown Box Archival Terminal",
-    "🔍 Warehouse Archive Locator",
+    "Intake & Cover Sheet",
+    "Crown Archival Terminal",
+    "Warehouse Locator",
 ])
 
-# ==============================================================================
-# WING 1: INTAKE PIPELINE, COVER GENERATOR & QUICK CLOSURE STAMP
-# ==============================================================================
 with tab_intake:
+    st.markdown('<div class="section-eyebrow">Matter Intake</div>', unsafe_allow_html=True)
     st.markdown(
-        "Drop in your **Open File Sheet (`.docx`)** or **Jotform Intake Export (`.pdf`)** — ChambersOS auto-detects the format, indexes against the master matrix, and generates the vector cover sheet."
+        '<div class="section-lead">Drop an Open File Sheet (.docx) or Jotform Intake Export (.pdf). Format detection, sequence indexing, and vector cover generation run automatically.</div>',
+        unsafe_allow_html=True,
     )
 
     uploaded_file = st.file_uploader(
-        "Drop Open File Sheet (.docx) or Jotform PDF (.pdf) here",
+        "Upload Intake Document",
         type=["docx", "pdf"],
+        label_visibility="collapsed",
         key=f"uploader_{st.session_state['uploader_key']}",
     )
 
@@ -775,9 +1000,9 @@ with tab_intake:
         if file_id not in st.session_state["processed_data"]:
             is_pdf = file_id.lower().endswith(".pdf")
             spinner_msg = (
-                "Jotform PDF detected — parsing intake parameters and synchronizing sequence..."
+                "Parsing Jotform PDF and synchronizing sequence..."
                 if is_pdf
-                else "Open File Sheet (.docx) detected — parsing intake parameters and synchronizing sequence..."
+                else "Parsing Open File Sheet and synchronizing sequence..."
             )
             with st.spinner(spinner_msg):
                 if is_pdf:
@@ -819,187 +1044,226 @@ with tab_intake:
                 st.session_state["pdf_binary_store"][file_id] = initial_pdf
 
         active_data = st.session_state["processed_data"][file_id]
+        is_synced = file_id in st.session_state["synced_records"]
 
-        st.markdown("---")
-        st.subheader("📄 Generated Vector Cover Preview")
-        render_pdf_preview(st.session_state["pdf_binary_store"][file_id])
+        st.markdown('<hr class="divider-hairline">', unsafe_allow_html=True)
 
-        st.write("")
-        c_approve, c_cancel = st.columns([1, 1])
+        col_ctrl, col_prev = st.columns([1.05, 1], gap="large")
 
-        with c_approve:
-            is_synced = file_id in st.session_state["synced_records"]
-            if st.button(
-                "✅ Approve & Sync to Google Sheets",
-                use_container_width=True,
-                type="primary",
-                disabled=is_synced,
-            ):
-                with st.spinner("Logging to Google Sheet Master Matrix..."):
-                    sheet = get_google_sheet()
-                    cls = f"APPLICANT - {active_data['applicant_name']}\nRESPONDENT - {active_data['respondent_name']}"
-                    cnt = f"{active_data['app_mob']} {active_data['app_email']}\n{active_data['res_mob']} {active_data['res_email']}".strip()
-
-                    new_row = [
-                        active_data["next_idx"],
-                        active_data["today_str"],
-                        active_data["matter_no"],
-                        active_data["matter_type"],
-                        cls,
-                        cnt,
-                        active_data["referral"],
-                        "Yes",
-                        "",
-                    ]
-                    t_row = active_data["target_row"]
-                    sheet.update(
-                        range_name=f"A{t_row}:I{t_row}", values=[new_row]
-                    )
-
-                    st.session_state["synced_records"].add(file_id)
-                    st.toast(
-                        f"Matrix Synchronized: File {active_data['matter_no']}",
-                        icon="🔹",
-                    )
-                    st.rerun()
-
-        with c_cancel:
-            if st.button("❌ Clear Session", use_container_width=True):
-                st.session_state["uploader_key"] += 1
-                st.session_state["processed_data"] = {}
-                st.session_state["pdf_binary_store"] = {}
-                st.session_state["synced_records"] = set()
-                st.rerun()
-
-        with st.expander("✏️ Modify Matter Parameters", expanded=False):
-            with st.form("edit_intake_data_form"):
-                col1, col2 = st.columns(2)
-
-                with col1:
-                    edit_matter_no = st.text_input(
-                        "File / Matter No.", value=active_data["matter_no"]
-                    )
-                    edit_date = st.text_input(
-                        "Opening Date", value=active_data["today_str"]
-                    )
-                    edit_matter_type = st.selectbox(
-                        "Matter Classification",
-                        options=[
-                            "UD",
-                            "CD",
-                            "Annulment",
-                            "Variation",
-                            "Others",
-                        ],
-                        index=[
-                            "UD",
-                            "CD",
-                            "Annulment",
-                            "Variation",
-                            "Others",
-                        ].index(active_data["matter_type"])
-                        if active_data["matter_type"]
-                        in ["UD", "CD", "Annulment", "Variation", "Others"]
-                        else 0,
-                    )
-                    edit_referral = st.text_input(
-                        "Referral Source", value=active_data["referral"]
-                    )
-
-                with col2:
-                    edit_app_name = st.text_input(
-                        "Applicant Name", value=active_data["applicant_name"]
-                    )
-                    edit_app_mob = st.text_input(
-                        "Applicant Contact Number",
-                        value=active_data["app_mob"],
-                    )
-                    edit_app_email = st.text_input(
-                        "Applicant Email", value=active_data["app_email"]
-                    )
-                    edit_res_name = st.text_input(
-                        "Respondent Name", value=active_data["respondent_name"]
-                    )
-                    edit_res_mob = st.text_input(
-                        "Respondent Contact Number",
-                        value=active_data["res_mob"],
-                    )
-                    edit_res_email = st.text_input(
-                        "Respondent Email", value=active_data["res_email"]
-                    )
-
-                save_submit = st.form_submit_button(
-                    "💾 Save & Update Parameters", use_container_width=True
-                )
-
-            if save_submit:
-                active_data.update({
-                    "matter_no": edit_matter_no,
-                    "today_str": edit_date,
-                    "matter_type": edit_matter_type,
-                    "referral": edit_referral,
-                    "applicant_name": edit_app_name,
-                    "app_mob": edit_app_mob,
-                    "app_email": edit_app_email,
-                    "respondent_name": edit_res_name,
-                    "res_mob": edit_res_mob,
-                    "res_email": edit_res_email,
-                })
-
-                cls = f"APPLICANT - {edit_app_name}\nRESPONDENT - {edit_res_name}"
-                cnt = f"{edit_app_mob} {edit_app_email}\n{edit_res_mob} {edit_res_email}".strip()
-
-                new_pdf_bytes = generate_perfect_pdf(
-                    edit_matter_no, cls, cnt, edit_matter_type, edit_date
-                )
-                st.session_state["pdf_binary_store"][file_id] = new_pdf_bytes
-
-                with st.spinner("Synchronizing revisions to Google Sheets..."):
-                    sheet = get_google_sheet()
-                    new_row = [
-                        active_data["next_idx"],
-                        edit_date,
-                        edit_matter_no,
-                        edit_matter_type,
-                        cls,
-                        cnt,
-                        edit_referral,
-                        "Yes",
-                        "",
-                    ]
-                    t_row = active_data["target_row"]
-                    sheet.update(
-                        range_name=f"A{t_row}:I{t_row}", values=[new_row]
-                    )
-                    st.session_state["synced_records"].add(file_id)
-
-                st.toast("Cover sheet regenerated & synced!", icon="✅")
-                st.rerun()
-
-        if file_id in st.session_state["synced_records"]:
-            st.markdown("---")
-            m_tag = active_data["matter_no"].replace("/", "_").strip()
-            st.download_button(
-                label=f"🖨️ Download Print-Ready Cover Sheet (Matter: {m_tag})",
-                data=st.session_state["pdf_binary_store"][file_id],
-                file_name=f"21Chambers_Cover_{m_tag}.pdf",
-                mime="application/pdf",
-                use_container_width=True,
-                type="primary",
+        with col_ctrl:
+            st.markdown('<div class="section-eyebrow">Extracted Record</div>', unsafe_allow_html=True)
+            st.markdown(
+                f"""
+                <div class="matter-brief">
+                    <div class="matter-brief-top">
+                        <span class="matter-no-display">{html.escape(str(active_data['matter_no']))}</span>
+                        <span class="matter-pill">{html.escape(str(active_data['matter_type']))}</span>
+                    </div>
+                    <div class="brief-grid">
+                        <div>
+                            <div class="brief-label">Applicant</div>
+                            <div class="brief-val">{html.escape(str(active_data['applicant_name']))}</div>
+                            <div class="brief-sub">{html.escape(str(active_data['app_mob']))}</div>
+                            <div class="brief-sub">{html.escape(str(active_data['app_email']))}</div>
+                        </div>
+                        <div>
+                            <div class="brief-label">Respondent</div>
+                            <div class="brief-val">{html.escape(str(active_data['respondent_name']))}</div>
+                            <div class="brief-sub">{html.escape(str(active_data['res_mob']))}</div>
+                            <div class="brief-sub">{html.escape(str(active_data['res_email']))}</div>
+                        </div>
+                        <div>
+                            <div class="brief-label">Opening Date</div>
+                            <div class="brief-sub">{html.escape(str(active_data['today_str']))}</div>
+                        </div>
+                        <div>
+                            <div class="brief-label">Referral Source</div>
+                            <div class="brief-sub">{html.escape(str(active_data['referral']))}</div>
+                        </div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
             )
 
-    # --- QUICK FILE CLOSURE & ARCHIVE STAMP EXTENSION (LEGACY EDITION) ---
-    st.markdown("---")
-    with st.expander("⚡ Quick File Closure & Archive Stamp (Legacy Edition)", expanded=False):
-        st.caption("Precision 4-month window search with strict template adherence and automatic header patching.")
+            c_approve, c_cancel = st.columns([1.3, 1])
+
+            with c_approve:
+                if st.button(
+                    "Synced to Matrix" if is_synced else "Approve & Sync to Matrix",
+                    use_container_width=True,
+                    type="primary",
+                    disabled=is_synced,
+                ):
+                    with st.spinner("Logging to Google Sheet Master Matrix..."):
+                        sheet = get_google_sheet()
+                        cls = f"APPLICANT - {active_data['applicant_name']}\nRESPONDENT - {active_data['respondent_name']}"
+                        cnt = f"{active_data['app_mob']} {active_data['app_email']}\n{active_data['res_mob']} {active_data['res_email']}".strip()
+
+                        new_row = [
+                            active_data["next_idx"],
+                            active_data["today_str"],
+                            active_data["matter_no"],
+                            active_data["matter_type"],
+                            cls,
+                            cnt,
+                            active_data["referral"],
+                            "Yes",
+                            "",
+                        ]
+                        t_row = active_data["target_row"]
+                        sheet.update(
+                            range_name=f"A{t_row}:I{t_row}", values=[new_row]
+                        )
+
+                        st.session_state["synced_records"].add(file_id)
+                        st.toast(f"Matrix synchronized: File {active_data['matter_no']}")
+                        st.rerun()
+
+            with c_cancel:
+                if st.button("Clear Session", use_container_width=True):
+                    st.session_state["uploader_key"] += 1
+                    st.session_state["processed_data"] = {}
+                    st.session_state["pdf_binary_store"] = {}
+                    st.session_state["synced_records"] = set()
+                    st.rerun()
+
+            if is_synced:
+                m_tag = active_data["matter_no"].replace("/", "_").strip()
+                st.download_button(
+                    label=f"Download Print-Ready Cover ({m_tag}.pdf)",
+                    data=st.session_state["pdf_binary_store"][file_id],
+                    file_name=f"21Chambers_Cover_{m_tag}.pdf",
+                    mime="application/pdf",
+                    use_container_width=True,
+                    type="primary",
+                )
+
+            st.write("")
+            with st.expander("Modify Matter Parameters", expanded=False):
+                with st.form("edit_intake_data_form"):
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+                        edit_matter_no = st.text_input(
+                            "File / Matter No.", value=active_data["matter_no"]
+                        )
+                        edit_date = st.text_input(
+                            "Opening Date", value=active_data["today_str"]
+                        )
+                        edit_matter_type = st.selectbox(
+                            "Matter Classification",
+                            options=[
+                                "UD",
+                                "CD",
+                                "Annulment",
+                                "Variation",
+                                "Others",
+                            ],
+                            index=[
+                                "UD",
+                                "CD",
+                                "Annulment",
+                                "Variation",
+                                "Others",
+                            ].index(active_data["matter_type"])
+                            if active_data["matter_type"]
+                            in ["UD", "CD", "Annulment", "Variation", "Others"]
+                            else 0,
+                        )
+                        edit_referral = st.text_input(
+                            "Referral Source", value=active_data["referral"]
+                        )
+
+                    with col2:
+                        edit_app_name = st.text_input(
+                            "Applicant Name", value=active_data["applicant_name"]
+                        )
+                        edit_app_mob = st.text_input(
+                            "Applicant Contact Number",
+                            value=active_data["app_mob"],
+                        )
+                        edit_app_email = st.text_input(
+                            "Applicant Email", value=active_data["app_email"]
+                        )
+                        edit_res_name = st.text_input(
+                            "Respondent Name", value=active_data["respondent_name"]
+                        )
+                        edit_res_mob = st.text_input(
+                            "Respondent Contact Number",
+                            value=active_data["res_mob"],
+                        )
+                        edit_res_email = st.text_input(
+                            "Respondent Email", value=active_data["res_email"]
+                        )
+
+                    save_submit = st.form_submit_button(
+                        "Save & Regenerate Cover", use_container_width=True
+                    )
+
+                if save_submit:
+                    active_data.update({
+                        "matter_no": edit_matter_no,
+                        "today_str": edit_date,
+                        "matter_type": edit_matter_type,
+                        "referral": edit_referral,
+                        "applicant_name": edit_app_name,
+                        "app_mob": edit_app_mob,
+                        "app_email": edit_app_email,
+                        "respondent_name": edit_res_name,
+                        "res_mob": edit_res_mob,
+                        "res_email": edit_res_email,
+                    })
+
+                    cls = f"APPLICANT - {edit_app_name}\nRESPONDENT - {edit_res_name}"
+                    cnt = f"{edit_app_mob} {edit_app_email}\n{edit_res_mob} {edit_res_email}".strip()
+
+                    new_pdf_bytes = generate_perfect_pdf(
+                        edit_matter_no, cls, cnt, edit_matter_type, edit_date
+                    )
+                    st.session_state["pdf_binary_store"][file_id] = new_pdf_bytes
+
+                    with st.spinner("Synchronizing revisions to Google Sheets..."):
+                        sheet = get_google_sheet()
+                        new_row = [
+                            active_data["next_idx"],
+                            edit_date,
+                            edit_matter_no,
+                            edit_matter_type,
+                            cls,
+                            cnt,
+                            edit_referral,
+                            "Yes",
+                            "",
+                        ]
+                        t_row = active_data["target_row"]
+                        sheet.update(
+                            range_name=f"A{t_row}:I{t_row}", values=[new_row]
+                        )
+                        st.session_state["synced_records"].add(file_id)
+
+                    st.toast("Cover sheet regenerated and synced.")
+                    st.rerun()
+
+        with col_prev:
+            st.markdown('<div class="section-eyebrow">Vector Cover Proof</div>', unsafe_allow_html=True)
+            with st.container(border=True):
+                render_pdf_preview(st.session_state["pdf_binary_store"][file_id])
+
+    st.markdown('<hr class="divider-hairline">', unsafe_allow_html=True)
+    with st.expander("Quick File Closure & Archive Stamp", expanded=False):
+        st.caption("4-month priority window search across monthly tabs with automatic Closed Date header patching.")
 
         with st.form("quick_closure_form"):
-            closure_query = st.text_input("File Number or Client Name Search", placeholder="e.g. 20260235 or JOHN DOE")
-            closure_date_input = st.text_input("Closure Date to Stamp", value=datetime.now().strftime("%d/%m/%Y"))
-            stamp_submitted = st.form_submit_button("🏷️ Locate & Stamp Closed Date", use_container_width=True)
+            q_c1, q_c2 = st.columns([2, 1])
+            with q_c1:
+                closure_query = st.text_input("File Number or Client Name", placeholder="e.g. 20260235 or JOHN DOE")
+            with q_c2:
+                closure_date_input = st.text_input("Closure Date", value=datetime.now().strftime("%d/%m/%Y"))
+            stamp_submitted = st.form_submit_button("Locate & Stamp Closed Date", use_container_width=True)
 
         if stamp_submitted and closure_query.strip():
-            with st.spinner("Executing legacy-grade search and template check..."):
+            with st.spinner("Searching worksheets and stamping closure date..."):
                 try:
                     from dateutil.relativedelta import relativedelta
 
@@ -1021,14 +1285,12 @@ with tab_intake:
                     q_clean = closure_query.strip().lower()
                     found_match = False
 
-                    # Fetch template headers as the source of truth
                     template_ws = workbook.worksheet("Template")
                     template_headers = template_ws.row_values(1)
 
                     all_sheets = workbook.worksheets()
                     sheet_dict = {ws.title.lower(): ws for ws in all_sheets if ws.title.lower() not in ["template", "summary"]}
 
-                    # Calculate 4-month sweet spot and current month
                     now = datetime.now()
                     target_4m = (now - relativedelta(months=4)).strftime("%B %Y").lower()
                     current_m = now.strftime("%B %Y").lower()
@@ -1045,7 +1307,6 @@ with tab_intake:
                     def process_sheet(ws):
                         headers = ws.row_values(1)
 
-                        # Self-healing check: If 'Closed Date' header is missing, patch it from Template
                         closed_col_idx = None
                         for idx, h_name in enumerate(headers):
                             if "closed date" in h_name.lower():
@@ -1053,7 +1314,6 @@ with tab_intake:
                                 break
 
                         if not closed_col_idx:
-                            # Fallback to template layout length or append header
                             closed_col_idx = len(headers) + 1
                             ws.update_cell(1, closed_col_idx, "Closed Date")
 
@@ -1061,14 +1321,13 @@ with tab_intake:
                         if len(all_vals) <= 1:
                             return False
 
-                        # Precise search: Check File Number (Col C -> index 2) and Client Name (Col E -> index 4)
                         for r_idx, row_vals in enumerate(all_vals[1:], start=2):
                             file_no_val = str(row_vals[2]).lower() if len(row_vals) > 2 else ""
                             client_val = str(row_vals[4]).lower() if len(row_vals) > 4 else ""
 
                             if q_clean in file_no_val or q_clean in client_val:
                                 ws.update_cell(r_idx, closed_col_idx, closure_date_input)
-                                st.success(f"Successfully stamped **{closure_date_input}** on tab **{ws.title}** (Row {r_idx}) for match: `{closure_query}`")
+                                st.success(f"Stamped **{closure_date_input}** on tab **{ws.title}** (Row {r_idx}) for `{closure_query}`")
                                 return True
                         return False
 
@@ -1081,15 +1340,16 @@ with tab_intake:
                             continue
 
                     if not found_match:
-                        st.warning(f"Could not find any matching record for '{closure_query}' across the worksheets.")
+                        st.warning(f"No matching record found for '{closure_query}'.")
                 except Exception as e:
-                    st.error(f"Error during legacy closure stamping: {e}")
+                    st.error(f"Closure stamping failed: {e}")
 
-# ==============================================================================
-# WING 2: CROWN BOX ARCHIVAL TERMINAL (Frontend Direct Sync Bridge)
-# ==============================================================================
 with tab_crown:
-    st.markdown("### 📦 Crown Box Archival Terminal (Cloud Synced)")
+    st.markdown('<div class="section-eyebrow">Crown Box Archival Terminal</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="section-lead">Cloud-synced OCR scanning deck and carton queue manager.</div>',
+        unsafe_allow_html=True,
+    )
 
     with open("scanner_ui.html", "r", encoding="utf-8") as f:
         html_content = f.read()
@@ -1104,21 +1364,17 @@ with tab_crown:
 
     components.html(crown_scanner_component, height=1050, scrolling=True)
 
-# ==============================================================================
-# WING 3: CROWN ARCHIVAL LOCATOR & SEARCH ENGINE
-# ==============================================================================
 with tab_locator:
-    st.markdown("### 🔍 Crown Worldwide Warehouse Archive Locator")
-    st.caption(
-        "Instant multi-index search across 8,000+ historical firm files, physical cartons, and client jackets."
+    st.markdown('<div class="section-eyebrow">Warehouse Archive Locator</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="section-lead">Multi-index lookup across historical firm files, physical Crown cartons, and matter jackets.</div>',
+        unsafe_allow_html=True,
     )
 
     db_path = "crown_base.db"
 
     if not os.path.exists(db_path):
-        st.error(
-            "⚠️ `crown_base.db` not found in repository root. Place your compiled database file in the project folder."
-        )
+        st.error("`crown_base.db` not found in repository root.")
     else:
         conn = sqlite3.connect(db_path, timeout=10)
         conn.execute("""CREATE TABLE IF NOT EXISTS ingested_cartons (
@@ -1147,15 +1403,9 @@ with tab_locator:
             newly = sync_closed_cartons_from_cloud(db_path)
             st.session_state["last_cloud_sync_check"] = now_ts
             for c_no, cnt in newly:
-                st.toast(f"Auto-indexed {cnt} matters from closed carton {c_no}", icon="📦")
+                st.toast(f"Auto-indexed {cnt} matters from carton {c_no}")
 
-        if st.button("🔄 Force Sync Closed Cartons Now"):
-            with st.spinner("Checking cloud for closed cartons..."):
-                newly = sync_closed_cartons_from_cloud(db_path)
-            st.success(f"Indexed {len(newly)} new carton(s)." if newly else "Nothing new to index.")
-            st.rerun()
-
-        col_metrics, col_download = st.columns([3, 1])
+        col_metrics, col_actions = st.columns([3, 1.2], vertical_alignment="center")
 
         try:
             conn = sqlite3.connect(db_path, timeout=10)
@@ -1170,31 +1420,36 @@ with tab_locator:
             with col_metrics:
                 cm1, cm2, cm3 = st.columns(3)
                 with cm1:
-                    st.metric("Total Indexed Matters", f"{total_records:,}")
+                    st.metric("Indexed Matters", f"{total_records:,}")
                 with cm2:
-                    st.metric("Total Physical Cartons", f"{total_cartons:,}")
+                    st.metric("Physical Cartons", f"{total_cartons:,}")
                 with cm3:
-                    st.metric("Database Engine", "SQLite B-Tree")
+                    st.metric("Engine", "SQLite")
 
-            with col_download:
-                st.write("")
+            with col_actions:
+                if st.button("Sync Closed Cartons", use_container_width=True):
+                    with st.spinner("Checking cloud for closed cartons..."):
+                        newly = sync_closed_cartons_from_cloud(db_path)
+                    st.success(f"Indexed {len(newly)} new carton(s)." if newly else "Archive is up to date.")
+                    st.rerun()
+
                 with open(db_path, "rb") as db_file:
                     st.download_button(
-                        label="📥 Download Master DB",
+                        label="Download Master DB",
                         data=db_file,
                         file_name="crown_base.db",
                         mime="application/x-sqlite3",
-                        help="Download the updated SQLite database file to commit back to Git after batch scanning.",
                         use_container_width=True,
                     )
         except Exception as e:
             st.warning(f"Metadata read error: {e}")
 
-        with st.expander("📥 Ingest Newly Exported Carton (.docx)", expanded=False):
-            st.caption("Drop any newly exported Crown Box Record (`.docx`) here to permanently index its files into the search catalog with duplicate protection.")
-            new_box_file = st.file_uploader("Upload exported carton .docx", type=["docx"], key="ingest_box_uploader")
+        st.write("")
+        with st.expander("Manual Carton Ingestion (.docx)", expanded=False):
+            st.caption("Upload an exported Crown Box Record (.docx) to index its files with duplicate protection.")
+            new_box_file = st.file_uploader("Upload exported carton .docx", type=["docx"], key="ingest_box_uploader", label_visibility="collapsed")
             if new_box_file:
-                if st.button("Slide Carton into Archive Catalog", type="primary"):
+                if st.button("Ingest Carton into Archive", type="primary"):
                     try:
                         doc = docx.Document(new_box_file)
                         c_no = "UNKNOWN"
@@ -1234,23 +1489,23 @@ with tab_locator:
 
                         conn.commit()
                         conn.close()
-                        st.success(f"Successfully indexed {inserted} matters from {c_no}! ({duplicates} duplicates skipped)")
+                        st.success(f"Indexed {inserted} matters from {c_no} ({duplicates} duplicates skipped).")
                         st.rerun()
                     except Exception as err:
                         st.error(f"Ingestion failed: {err}")
 
-        st.markdown("---")
+        st.markdown('<hr class="divider-hairline">', unsafe_allow_html=True)
 
-        search_col, filter_col = st.columns([3, 1])
+        search_col, filter_col = st.columns([3.2, 1])
         with search_col:
             search_query = st.text_input(
                 "Search Archives",
-                placeholder="Search by Client Name, File No (e.g. 201900782), Property Address, or Postal Code...",
+                placeholder="Search by Client Name, File No. (e.g. 201900782), Property Address, or Postal Code...",
                 key="archive_search_input",
             )
         with filter_col:
             field_filter = st.selectbox(
-                "Filter Field",
+                "Scope",
                 ["All Fields", "Client Name", "File Number", "Address / Case No"],
             )
 
@@ -1281,26 +1536,33 @@ with tab_locator:
             conn.close()
 
             if results:
-                st.success(f"Found **{len(results)}** matching record(s):")
+                st.markdown(
+                    f'<div class="section-eyebrow">{len(results)} matching record(s)</div>',
+                    unsafe_allow_html=True,
+                )
 
+                rows_html = []
                 for r in results:
-                    carton, f_no, client, matter, meta, src = r
-
-                    with st.container():
-                        st.markdown(
-                            f"""
-                            <div style="background:#ffffff; border:1px solid #e2e8f0; border-left:4px solid #1e40af; border-radius:8px; padding:12px 16px; margin-bottom:10px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
-                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                                    <span style="font-size:1.05rem; font-weight:700; color:#1e40af;">File: {f_no}</span>
-                                    <span style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; font-size:0.8rem; font-weight:700; padding:3px 10px; border-radius:6px;">📦 Carton: {carton}</span>
-                                </div>
-                                <div style="font-size:0.95rem; font-weight:600; color:#0f172a; margin-bottom:4px;">Client: {client}</div>
-                                <div style="font-size:0.85rem; color:#059669; font-weight:600; margin-bottom:4px;">Matter: {matter}</div>
-                                {f'<div style="font-size:0.85rem; color:#475569;">📍 Property / Case: {meta}</div>' if meta and meta != '-' else ''}
-                                <div style="font-size:0.75rem; color:#94a3b8; margin-top:6px;">Source: {src}</div>
+                    carton, f_no, client, matter, meta, src = [
+                        html.escape(str(val)) if val is not None else "-" for val in r
+                    ]
+                    meta_chip = f"<span>Location / Case: {meta}</span>" if meta and meta != "-" else ""
+                    rows_html.append(
+                        f"""
+                        <div class="ledger-row">
+                            <div class="ledger-head">
+                                <span class="ledger-file">{f_no}</span>
+                                <span class="ledger-carton">CARTON {carton}</span>
                             </div>
-                            """,
-                            unsafe_allow_html=True,
-                        )
+                            <div class="ledger-client">{client}</div>
+                            <div class="ledger-meta">
+                                <span>Matter: {matter}</span>
+                                {meta_chip}
+                            </div>
+                            <div class="ledger-source">{src}</div>
+                        </div>
+                        """
+                    )
+                st.markdown("".join(rows_html), unsafe_allow_html=True)
             else:
-                st.info(f"No records found matching '{search_query.strip()}'.")
+                st.info(f"No archive records matched '{search_query.strip()}'.")
