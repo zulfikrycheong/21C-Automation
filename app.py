@@ -19,6 +19,11 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 import streamlit as st
 import streamlit.components.v1 as components
 
+try:
+    import pytesseract
+except ImportError:
+    pytesseract = None
+
 # --- APP CONFIGURATION & BRANDING ---
 st.set_page_config(
     page_title="ChambersOS | Practice Operations Suite",
@@ -496,30 +501,27 @@ def extract_matter_data(doc_path):
     }
 
 
-# --- 3B. JOTFORM PDF PARSER ENGINE (NEW MODULE WITH DEBUG X-RAY) ---
+# --- 3B. JOTFORM PDF PARSER ENGINE (TEXT LAYER + AUTO OCR FALLBACK) ---
 def extract_jotform_data(pdf_file):
+    pdf_file.seek(0)
+    pdf_bytes = pdf_file.read()
+    pdf_file.seek(0)
+
+    pdf = pdfium.PdfDocument(pdf_bytes)
     pages_text = []
-    extract_err = ""
-    try:
-        pdf_file.seek(0)
-        pdf_bytes = pdf_file.read()
-        pdf = pdfium.PdfDocument(pdf_bytes)
-        for page in pdf:
-            textpage = page.get_textpage()
+    for page in pdf:
+        textpage = page.get_textpage()
+        txt = ""
+        try:
+            txt = textpage.get_text_bounded()
+        except Exception:
             txt = ""
+        if not txt or not txt.strip():
             try:
-                txt = textpage.get_text_bounded()
+                txt = textpage.get_text_range()
             except Exception:
                 txt = ""
-            if not txt or not txt.strip():
-                try:
-                    txt = textpage.get_text_range()
-                except Exception:
-                    txt = ""
-            pages_text.append(txt or "")
-        pdf_file.seek(0)
-    except Exception as e:
-        extract_err = f"[PDF EXTRACTION ERROR: {e}]"
+        pages_text.append(txt or "")
 
     full_text = (
         "\n".join(pages_text)
@@ -528,8 +530,30 @@ def extract_jotform_data(pdf_file):
         .replace("\x00", "")
         .replace("\xa0", " ")
     )
-    if extract_err:
-        full_text = f"{extract_err}\n{full_text}"
+
+    extraction_mode = "Native PDF Text"
+
+    # Detect browser Print-to-PDF (outlined webfonts with no English form fields)
+    if "as per nric" not in full_text.lower() and "full name" not in full_text.lower():
+        if pytesseract is not None:
+            try:
+                ocr_pages = []
+                # OCR up to the first 3 pages (party details, contacts, & grounds)
+                for idx in range(min(len(pdf), 3)):
+                    img = pdf[idx].render(scale=2.2).to_pil()
+                    # --psm 6 keeps 2-column Jotform labels and values on the same horizontal line
+                    ocr_txt = pytesseract.image_to_string(img, config="--psm 6")
+                    ocr_pages.append(ocr_txt)
+                full_text = (
+                    "\n".join(ocr_pages)
+                    .replace("\r\n", "\n")
+                    .replace("\r", "\n")
+                )
+                extraction_mode = "Auto-OCR Fallback (Tesseract)"
+            except Exception as e:
+                extraction_mode = f"OCR Failed ({e}) — check packages.txt"
+        else:
+            extraction_mode = "OCR Unavailable — add pytesseract to requirements.txt & tesseract-ocr to packages.txt"
 
     lower_text = full_text.lower()
 
@@ -539,18 +563,18 @@ def extract_jotform_data(pdf_file):
         matter_type = "Annulment"
     elif "variation" in lower_text:
         matter_type = "Variation"
-    elif "divorce client intake" in lower_text or "uncontested divorce" in lower_text:
+    elif "divorce client intake" in lower_text or "uncontested divorce" in lower_text or "separation" in lower_text:
         matter_type = "UD"
     else:
         matter_type = "Others"
 
     app_match = re.search(
-        r"Your full name as per NRIC\s*[:\-–|]?\s*([^\n]+)",
+        r"Your\s+full\s+name\s+as\s+per\s+NR[I1l]C\s*[:\-–|_]?\s*([^\n]+)",
         full_text,
         re.IGNORECASE,
     )
     res_match = re.search(
-        r"Spouse full name as per NRIC\s*[:\-–|]?\s*([^\n]+)",
+        r"Spouse\s+full\s+name\s+as\s+per\s+NR[I1l]C\s*[:\-–|_]?\s*([^\n]+)",
         full_text,
         re.IGNORECASE,
     )
@@ -558,15 +582,20 @@ def extract_jotform_data(pdf_file):
     def _clean_name(match_obj, guard_label):
         if not match_obj:
             return "NIL"
-        val = match_obj.group(1).strip(" |:-–")
+        val = match_obj.group(1).strip(" |:-–_.")
         if not val or guard_label in val.lower():
             return "NIL"
         return val.upper()
 
-    applicant_name = _clean_name(app_match, "your occupation")
-    respondent_name = _clean_name(res_match, "spouse occupation")
+    applicant_name = _clean_name(app_match, "occupation")
+    respondent_name = _clean_name(res_match, "occupation")
 
-    clean_text = re.sub(r"https?://\S+", "", full_text)
+    # Drop Jotform URL header lines & firm numbers so submission IDs never spoof phone numbers
+    filtered_lines = [
+        line for line in full_text.splitlines()
+        if "jotform.com" not in line.lower() and "http" not in line.lower()
+    ]
+    clean_text = "\n".join(filtered_lines)
     clean_text = clean_text.replace("6224 1848", "").replace("6223 3092", "")
 
     raw_mobiles = re.findall(
@@ -619,6 +648,7 @@ def extract_jotform_data(pdf_file):
         "res_mob": res_mob,
         "res_email": res_email,
         "referral": referral,
+        "_extract_mode": extraction_mode,
         "_raw_debug": full_text,
     }
 
@@ -809,6 +839,7 @@ with tab_intake:
                     "res_mob": extracted["res_mob"],
                     "res_email": extracted["res_email"],
                     "referral": extracted["referral"],
+                    "_extract_mode": extracted.get("_extract_mode", ""),
                     "_raw_debug": extracted.get("_raw_debug", ""),
                 }
                 st.session_state["pdf_binary_store"][file_id] = initial_pdf
@@ -817,14 +848,15 @@ with tab_intake:
 
         st.markdown("---")
         st.subheader("📄 Generated Vector Cover Preview")
+        if active_data.get("_extract_mode"):
+            st.caption(f"Extraction engine: **{active_data['_extract_mode']}**")
         render_pdf_preview(st.session_state["pdf_binary_store"][file_id])
 
         if intake_mode == "🌐 Jotform Intake Export (.pdf)":
-            with st.expander("🛠️ Debug: Raw PDF Text Extracted", expanded=True):
+            with st.expander("🛠️ Parser X-Ray (Raw Extracted Text)", expanded=False):
                 raw_dbg = active_data.get("_raw_debug", "")
-                st.caption(f"Total characters extracted: {len(raw_dbg)}")
                 st.code(
-                    raw_dbg[:2500] if raw_dbg.strip() else "[EMPTY — NO TEXT LAYER FOUND]",
+                    raw_dbg[:2500] if raw_dbg.strip() else "[EMPTY]",
                     language="text",
                 )
 
